@@ -2234,6 +2234,44 @@ end ThreeTwoLeaves
 
 #print axioms ThreeTwoLeaves.second
 
+namespace ThreeSecondChoice
+
+/-- A composite next Mersenne exponent forces the next prime on the
+same chain. This applies in particular when 3 divides the base exponent. -/
+theorem third_forced {T : ℕ} {P : Finset ℕ} (pr : ∀p∈P,p.Prime)
+    (nodes : 2^(T+3)-7∈P ∨ 2^(T+3)-1∈P) (blocked : ¬(T+3).Prime) :
+    2^(T+3)-7∈P := by
+  refine nodes.resolve_right (fun h => blocked ?_)
+  exact (Nat.prime_of_pow_sub_one_prime (a:=2) (n:=T+3) (by omega) (pr _ h)).2
+
+/-- For the residue 24 modulo 60 the next chain member is divisible by
+11 and the alternative terminal exponent is divisible by three. -/
+theorem excluded_sixty {T : ℕ} {P : Finset ℕ} (pr : ∀p∈P,p.Prime)
+    (nodes : 2^(T+3)-7∈P ∨ 2^(T+3)-1∈P) : T%60≠24 := by
+  intro residue
+  have low : 24≤T := by omega
+  have prime := pr _ (third_forced pr nodes (by
+    intro cand
+    have divides : 3∣T+3 := ⟨20*(T/60)+9,by omega⟩
+    have eq := (Nat.prime_dvd_prime_iff_eq Nat.prime_three cand).mp divides
+    omega))
+  let v := 2^(T+3)-7
+  have power : 32≤(2:ℕ)^(T+3) :=
+    Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) (by omega : 5≤T+3)
+  have restore : v+7=2^(T+3) := Nat.sub_add_cancel (by omega)
+  have cast := congrArg (fun z:ℕ => (z:ZMod 11)) restore
+  push_cast at cast
+  have index : T+3=10*(6*(T/60)+2)+7 := by omega
+  rw [index,pow_add,pow_mul,show (2:ZMod 11)^10=1 by decide,one_pow,one_mul,
+    show (2:ZMod 11)^7=7 by decide] at cast
+  have dvd : 11∣v := (ZMod.natCast_eq_zero_iff _ 11).mp (by linear_combination cast)
+  have eq : 11=v := (Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 11) (show v.Prime from prime)).mp dvd
+  omega
+
+end ThreeSecondChoice
+
+#print axioms ThreeSecondChoice.excluded_sixty
+
 namespace ThreeForestModel
 theorem further {n b q:ℕ} {R:Finset ℕ} (ctx:Context n) (qp:q.Prime) (hq:7≤q)
     (ab:padicValNat 2 n=b*q) (L:Layer n b q R) (H:Pure b q R) :
