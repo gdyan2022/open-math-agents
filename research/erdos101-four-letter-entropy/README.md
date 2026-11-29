@@ -4,6 +4,17 @@ For any finite set of $n$ real points in any dimension with at most four values 
 
 The following analytic proof gives $108/73$ without a numerical subdivision.
 
+The Lean theorem `E101Geometric.affine_lines` proves that bound for a finite family of distinct real affine lines, each containing at least four points from the set. Its hypotheses allow each coordinate its own four real values. The array-counting module uses Mathlib alone. The geometric module also imports the original `ParametrizedLines` module from the pinned four-value manuscript. [Array proof](RankArrayBound.lean) · [Affine-line theorem](AffineLineBound.lean) · [Four pinned geometry dependencies](https://github.com/CataP97/open-math-agents/tree/c4bec234ae466d1078e308b6aa6dafcbe1610183/research/erdos101-four-value-coordinates)
+
+To replay with Lean 4.33.1 and Mathlib commit `0df444a360eaa60ab8c11dca51a86af692955474`, put the two Lean files and the four upstream files together at the root of a Mathlib-enabled project. Run the following in that directory.
+
+```sh
+for m in RectangleCount FourSymbols AffineAlphabet ParametrizedLines RankArrayBound; do
+  LEAN_PATH=".:$(lake env printenv LEAN_PATH)" lean -j1 -o "$m.olean" "$m.lean" || exit 1
+done
+LEAN_PATH=".:$(lake env printenv LEAN_PATH)" lean -j1 AffineLineBound.lean
+```
+
 For a nonempty finite set $P$ in a real coordinate space, assume that each coordinate takes at most four values on $P$. Write $N=|P|$ and let $L_4(P)$ be its number of distinct lines containing four points of $P$. Then
 
 $$
