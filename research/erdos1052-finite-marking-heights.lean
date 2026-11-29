@@ -4,14 +4,15 @@ import Mathlib
 
 
 /-!
-For every odd m that passes the finite marking tests on the exponent-764 branch,
-the number of prime factors of m counted with multiplicity is at most 58. At most 29
-are distinct and every single exponent is at most 44, or 29 for primes that are 1 modulo 3.
-Both effective bounds are also proved directly for an actual unitary perfect n with
-v₂(n)=8m and sole repeated odd prime 3 of exponent 764. The gap at cost 53 is certified
-using exact arithmetic. All eligible positions together can use only 16 of the 18 small
-smooth-successor primes: 7 is taken by the ternary root and 11 by the factor 257.
-The size of the individual primes that survive these constraints remains open.
+For an odd m passing every finite marking test at that index in the exponent-764 branch,
+m has at most 38 prime factors with multiplicity and at most 19 distinct prime factors.
+Each exponent is at most 28, or 19 for a prime that is 1 modulo 3. These bounds also
+apply to an actual unitary perfect number with binary valuation 8m and sole repeated
+odd prime 3 of exponent 764. Primes with 2,3-smooth successor up to one million are
+enumerated and charged globally, with 7 and 11 already occupied by the roots.
+For actual unitary perfect n, @etgbrown (7030b0ee51; shorter proof 8c137632e7)
+already excluded every prime divisor of m at most 127 under the hypotheses of that branch.
+The remaining question is the size of larger individual prime divisors of m.
 The goal with exponent eight was posed by @Pixelstorm44 (#55485), who determined the combined ternary weight 761.
 @justusklocke-cloud proved Ω(m) ≤ 760 for actual unitary perfect numbers by charging odd-numbered
 layers (#66137), and separately excluded a whole infinite tower of fitting indices (#67432,
@@ -1151,19 +1152,126 @@ theorem cutoff_2048 {G t c : ℕ} {P : Finset ℕ}
   convert cutoff gp pr balance (by decide : 128≤2048) clean using 1
   norm_num [weight]
 
+/-- Use a product bound on pure Mersenne leaves and a cutoff for the other leaves. -/
+theorem split_component {G t c : ℕ} {P : Finset ℕ} {C D : ℚ}
+    (gp : 0<G) (pr : ∀p∈P,p.Prime ∧ 5≤p)
+    (balance : G*(∏p∈P,(p+1))=(2^t*3^c)*(∏p∈P,p))
+    (charged : ∀H⊆P,(∀q∈H,smoothSuccessor q ∧ 3∣q+1) → H.card≤c → ∏q∈H,weight q≤D)
+    (pure : ∀L⊆P,(∀p∈L,∃k:ℕ,p+1=2^k) → ∏p∈L,weight p≤C) :
+    ((2^t*3^c:ℕ):ℚ)/G ≤ C*D := by
+  classical
+  let Z := 2^t*3^c
+  have zp : 0<Z := by dsimp [Z]; positivity
+  have only (r : ℕ) (rp : r.Prime) (dr : r∣Z) : r∈({2,3}:Finset ℕ) := by
+    rcases rp.dvd_mul.mp dr with h|h
+    · have same := (Nat.prime_dvd_prime_iff_eq rp Nat.prime_two).mp (rp.dvd_of_dvd_pow h)
+      simp [same]
+    · have same := (Nat.prime_dvd_prime_iff_eq rp Nat.prime_three).mp (rp.dvd_of_dvd_pow h)
+      simp [same]
+  have eq : (2^0+1)*G*(∏p∈P,(p+1))=2^(0+1)*Z*(∏p∈P,p) := by
+    simpa [Z,mul_assoc] using congrArg (fun x:ℕ=>2*x) balance
+  have low (p : ℕ) (hp:p∈P) : 1+1/(p:ℚ)≤weight p := by
+    have pl : (5:ℚ)≤p := by exact_mod_cast (pr p hp).2
+    unfold weight
+    apply (le_div_iff₀ (by linarith)).mpr
+    field_simp [show (p:ℚ)≠0 by linarith]
+    nlinarith
+  obtain ⟨L,sub,leaf,cap⟩ := master_gen (m:=0)
+    (fun p hp=> ⟨(pr p hp).1,by have := (pr p hp).2;omega⟩) only zp eq weight
+    (fun p hp=>⟨low p hp,le_rfl⟩) (fun _ _ _ _ _ _ hh=>False.elim (hh rfl))
+  have sm (p : ℕ) (hp:p∈L) : smoothSuccessor p := by
+    intro r rp rd
+    by_cases r2 : r=2
+    · exact Or.inl r2
+    · simpa using leaf p hp r rp r2 rd
+  let A := L.filter (fun q=>¬3∣q+1)
+  let H := L.filter (fun q=>3∣q+1)
+  have pureA := pure A ((filter_subset ..).trans sub) (fun p hp=>by
+    obtain ⟨mem,no⟩ := mem_filter.mp hp
+    refine ⟨_,Nat.eq_prime_pow_of_unique_prime_dvd (Nat.succ_ne_zero p) ?_⟩
+    intro r rp d
+    rcases sm p mem r rp d with h|h
+    · exact h
+    · exact (no (h ▸ d)).elim)
+  have into : 3^H.card ∣ ∏p∈P,(p+1) := by
+    calc 3^H.card ∣ ∏p∈H,(p+1) := by
+           rw [←prod_const]; exact prod_dvd_prod_of_dvd _ _ (fun p hp=>(mem_filter.mp hp).2)
+         _ ∣ ∏p∈P,(p+1) := prod_dvd_prod_of_subset H P _ ((filter_subset ..).trans sub)
+  have cd : 3^H.card ∣ Z*∏p∈P,p := balance ▸ (into.trans (dvd_mul_left _ _))
+  have o : ¬3∣∏p∈P,p := by
+    intro bad
+    obtain ⟨p,hp,d⟩ := (Nat.prime_three.prime.dvd_finsetProd_iff (fun p:ℕ=>p)).mp bad
+    have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (pr p hp).1).mp d
+    have := (pr p hp).2; omega
+  have cdiv : 3^H.card ∣ 3^c := by
+    have a : (3^H.card).Coprime (∏p∈P,p) := (Nat.prime_three.coprime_iff_not_dvd.mpr o).pow_left _
+    have b : (3^H.card).Coprime (2^t) := ((by decide : Nat.Coprime 3 2).pow_left _).pow_right _
+    exact b.dvd_of_dvd_mul_left (a.dvd_of_dvd_mul_right cd)
+  have hcard : H.card≤c := (Nat.pow_dvd_pow_iff_le_right (by decide)).mp cdiv
+  have pos (p : ℕ) (hp:p∈P) : 0≤weight p := zero_le_one.trans (one_le_weight ((by decide : 2≤5).trans (pr p hp).2))
+  have hard := charged H ((filter_subset ..).trans sub)
+    (fun q hq=> ⟨sm q (mem_filter.mp hq).1,(mem_filter.mp hq).2⟩) hcard
+  have ha : 0 ≤ ∏p∈H,weight p := prod_nonneg (fun p hp=>pos p (sub (mem_filter.mp hp).1))
+  have ac : 0≤C := (prod_nonneg (fun p hp=>pos p (sub (mem_filter.mp hp).1))).trans pureA
+  have both := mul_le_mul pureA hard ha ac
+  have decomp : (∏p∈A,weight p)*(∏p∈H,weight p) = ∏p∈L,weight p := by
+    simpa [A,H,mul_comm] using prod_filter_mul_prod_filter_not L (fun q=>3∣q+1) weight
+  rw [decomp] at both
+  norm_num at cap
+  have gr : (0:ℚ)<G := by exact_mod_cast gp
+  have zr : (0:ℚ)<Z := by exact_mod_cast zp
+  change (Z:ℚ)/G ≤ _
+  apply le_trans _ both
+  apply (div_le_iff₀ gr).mpr
+  field_simp at cap
+  linarith
+
+/-- A finite set of smaller charged leaves contributes its product once, while
+the remaining charged leaves use a common cutoff. -/
+theorem middle_cutoff {G t c B : ℕ} {P E : Finset ℕ} {M : ℚ}
+    (gp : 0<G) (pr : ∀p∈P,p.Prime ∧ 5≤p)
+    (balance : G*(∏p∈P,(p+1))=(2^t*3^c)*(∏p∈P,p)) (big : 2≤B)
+    (pure : ∀q∈P,(∃k:ℕ,q+1=2^k) → 128≤q)
+    (clean : ∀q∈P,smoothSuccessor q → 3∣q+1 → q∈E ∨ B≤q)
+    (lo : ∀q∈E,2≤q) (cap : ∏q∈E,weight q≤M) :
+    ((2^t*3^c:ℕ):ℚ)/G ≤ (8192/8190)*(32768/32767)*M*(weight B)^c := by
+  classical
+  rw [mul_assoc ((8192/8190:ℚ)*(32768/32767))]
+  apply split_component gp pr balance
+  · intro H sub smooth card
+    let A := H.filter (·∈E)
+    let D := H.filter (·∉E)
+    have pa {q : ℕ} (hq:q∈H) : 0≤weight q :=
+      zero_le_one.trans (one_le_weight ((by decide : 2≤5).trans (pr q (sub hq)).2))
+    have low := (prod_le_prod_of_subset_of_one_le (f:=weight)
+      (show A⊆E from fun q hq=>(mem_filter.mp hq).2)
+      (fun q hq=>(pa (mem_filter.mp hq).1))
+      (fun q hq _=>one_le_weight (lo q hq))).trans cap
+    have high : (∏q∈D, weight q)≤(weight B)^c := by
+      calc ∏q∈D,weight q ≤ ∏_q∈D,weight B := by
+             apply prod_le_prod (fun q hq=>pa (mem_filter.mp hq).1)
+             intro q hq
+             obtain ⟨mem,off⟩ := mem_filter.mp hq
+             exact boundary big ((clean q (sub mem) (smooth q mem).1 (smooth q mem).2).resolve_left off)
+           _ = (weight B)^D.card := prod_const _
+           _ ≤ _ := pow_le_pow_right₀ (one_le_weight big) ((card_le_card (filter_subset ..)).trans card)
+    have ha : 0≤M := (prod_nonneg (fun q hq=>pa (mem_filter.mp hq).1)).trans low
+    have hd : 0≤∏q∈D,weight q := prod_nonneg (fun q hq=>pa (mem_filter.mp hq).1)
+    exact (prod_filter_mul_prod_filter_not H (·∈E) weight).symm.le.trans (mul_le_mul low high hd ha)
+  · intro L sub forms
+    apply restricted_pure pr sub forms 128 _ le_rfl
+    exact fun q hq=>pure q (sub hq) (forms q hq)
+
 end ChargedSmoothTail
-#print axioms ChargedSmoothTail.cutoff
-#print axioms ChargedSmoothTail.cutoff_2048
+#print axioms ChargedSmoothTail.middle_cutoff
 
+namespace ScarceMillion
+open Finset ChargedSmoothTail
 
-namespace ScarceSmooth
-open FixedThreeForest Finset
+def allSmooth : Finset ℕ := {5,7,11,17,23,31,47,53,71,107,127,191,383,431,647,863,971,1151,2591,4373,6143,6911,8191,8747,13121,15551,23327,27647,62207,73727,131071,139967,165887,294911,314927,442367,472391,497663,524287,786431,995327}
 
-/-- All smooth-shift primes from 5 through 2048. -/
-def small : Finset ℕ := {5,7,11,17,23,31,47,53,71,107,127,191,383,431,647,863,971,1151}
-
-theorem small_complete {p : ℕ} (prime : p.Prime) (eligible : 5≤p) (bound : p≤2048)
-    (smooth : ∀q∈(p+1).primeFactors, q=2 ∨ q=3) : p∈small := by
+theorem small_complete {p : ℕ} (prime : p.Prime) (eligible : 5≤p) (bound : p≤1000000)
+    (smooth : ∀q∈(p+1).primeFactors, q=2 ∨ q=3) : p∈allSmooth := by
   let x:=(p+1).factorization 2
   let y:=(p+1).factorization 3
   have sub : (p+1).primeFactors ⊆ ({2,3}:Finset ℕ) := fun q hq=>by simpa using smooth q hq
@@ -1174,38 +1282,101 @@ theorem small_complete {p : ℕ} (prime : p.Prime) (eligible : 5≤p) (bound : p
       rw [z,pow_zero])
     rw [Finset.prod_insert (by decide),Finset.prod_singleton] at ext
     exact ext.symm.trans (Nat.prod_primeFactors_pow_factorization (n:=p+1) (by omega)).symm
-  have lx : x<12 := by
+  have lx : x<20 := by
     by_contra! no
     have l:=Nat.pow_le_pow_right (by decide : 0<2) no
     have one := Nat.le_mul_of_pos_right (2^x) (by positivity : 0<3^y)
     omega
-  have ly : y<7 := by
+  have ly : y<13 := by
     by_contra! no
     have l:=Nat.pow_le_pow_right (by decide : 0<3) no
     have one := Nat.le_mul_of_pos_left (3^y) (by positivity : 0<2^x)
     omega
-  have table : ∀ (u : Fin 12) (v : Fin 7), let z:=2^u.val*3^v.val-1
-      z≤2048 → 5≤z → z.Prime → z∈small := by decide +kernel
+  let divisors : Finset ℕ := {2,3,5,7,11,13,17,19,23,29,31,37,47,53,71,73,107,113,131,191,197,421,431,439}
+  have proper : ∀d∈divisors, 1<d := by decide +kernel
+  have table : ∀ (u : Fin 20) (v : Fin 13), let z:=2^u.val*3^v.val-1
+      z≤1000000 → 5≤z → z∈allSmooth ∨ ∃d∈divisors, d∣z ∧ d<z := by decide +kernel
   have out := table ⟨x,lx⟩ ⟨y,ly⟩
   dsimp only at out
   rw [eq] at out
-  exact out bound eligible prime
+  rcases out bound eligible with mem | ⟨d,dm,dv,lt⟩
+  · exact mem
+  · rcases (Nat.dvd_prime prime).mp dv with one|same
+    · have := proper d dm; omega
+    · omega
 
-def tail : ℚ := (8192/8190)*(32768/32767)
-def step : ℚ := 2049/2047
 
-/-- For c=1,...,52 the closest admissible dyadic multiple of 3^c above
-256/257 is separated from the smooth-leaf bound. All comparisons are exact. -/
-theorem gap {c : ℕ} (pos : 0<c) (small : c≤52) :
+def lowMarks : Finset ℕ := {5,7,11,17,23,31,47,53,71,107,127,191,383,431}
+def lowMiddle : Finset ℕ := {647,863,971,1151,2591,4373,6143,6911,8747,13121,15551,23327,27647,62207,73727,139967,165887,294911,314927,442367,472391,497663,786431,995327}
+def highMarks : Finset ℕ := {5,7,11,17,23,31,47,53,71,107,127,191,383,431,647,863,971,1151,2591,4373}
+def highMiddle : Finset ℕ := {6143,6911,8747,13121,15551,23327,27647,62207,73727,139967,165887,294911,314927,442367,472391,497663,786431,995327}
+def marks (strong : Bool) := if strong then highMarks else lowMarks
+def middle (strong : Bool) := if strong then highMiddle else lowMiddle
+def numerator (strong : Bool) : ℕ := if strong then 10015 else 1012
+def denominator (strong : Bool) : ℕ := if strong then 10000 else 1000
+def head (strong : Bool) : ℚ := (numerator strong : ℚ)/(denominator strong : ℚ)
+def tail (strong : Bool) : ℚ := (8192/8190)*(32768/32767)*head strong
+def step : ℚ := 1000001/999999
+def charge (strong : Bool) : ℕ := if strong then 253 else 53
+
+theorem available_count (strong : Bool) :
+    (((marks strong).erase 7).erase 11).card = (if strong then 18 else 12) := by
+  cases strong <;> decide +kernel
+
+theorem upper {G t c : ℕ} {P : Finset ℕ} (strong : Bool)
+    (gp : 0<G) (pr : ∀p∈P,p.Prime ∧ 5≤p)
+    (balance : G*(∏p∈P,(p+1))=(2^t*3^c)*(∏p∈P,p))
+    (off : ∀q∈P,q∉marks strong) :
+    ((2^t*3^c:ℕ):ℚ)/G ≤ tail strong * step^c := by
+  have markTable : ∀q∈allSmooth, q∉marks strong →
+      128≤q ∧ (3∣q+1 → q∈middle strong) := by cases strong <;> decide +kernel
+  have entry (q : ℕ) (hq:q∈P) (sm:smoothSuccessor q) (small:q≤1000000) : q∈allSmooth :=
+    small_complete (pr q hq).1 (pr q hq).2 small (fun r hr=>
+      sm r (Nat.prime_of_mem_primeFactors hr) (Nat.dvd_of_mem_primeFactors hr))
+  have pure (q : ℕ) (hq:q∈P) (mers : ∃k:ℕ,q+1=2^k) : 128≤q := by
+    by_contra! short
+    apply (not_le_of_gt short) ((markTable q (entry q hq ?_ (by omega)) (off q hq)).1)
+    intro l pl d
+    obtain ⟨k,eq⟩ := mers
+    rw [eq] at d
+    exact Or.inl ((Nat.prime_dvd_prime_iff_eq pl Nat.prime_two).mp (pl.dvd_of_dvd_pow d))
+  have charged (q : ℕ) (hq:q∈P) (sm:smoothSuccessor q) (d:3∣q+1) :
+      q∈middle strong ∨ 1000000≤q := by
+    by_cases small : q≤1000000
+    · exact Or.inl ((markTable q (entry q hq sm small) (off q hq)).2 d)
+    · exact Or.inr (by omega)
+  have lo : ∀q∈middle strong,2≤q := by cases strong <;> decide +kernel
+  have cap : ∏q∈middle strong,weight q≤head strong := by cases strong <;> decide +kernel
+  have up:=middle_cutoff gp pr balance (by decide : 2≤1000000) pure charged lo cap
+  have eq : weight 1000000=step := by norm_num [weight,step]
+  simpa only [tail,eq] using up
+
+theorem gap (strong : Bool) {c : ℕ} (pos : 0<c) (small : c<charge strong) :
     257*3^c≤256*2^(Nat.log2 (3^c)+1) ∧
-    tail*step^c*(2:ℚ)^(Nat.log2 (3^c)) < 3^c := by
-  have finite : ∀ (i : Fin 53), 0 < i.val → 257*3^i.val≤256*2^(Nat.log2 (3^i.val)+1) ∧
-      tail*step^i.val*(2:ℚ)^(Nat.log2 (3^i.val)) < 3^i.val := by decide +kernel
-  exact finite ⟨c,by omega⟩ pos
-
-theorem incompatible {d k t c G : ℕ} (hd : 8≤d) (positive : 0<c) (low : c≤52)
+    tail strong*step^c*(2:ℚ)^(Nat.log2 (3^c)) < 3^c := by
+  have finite : ∀ (b : Bool) (i : Fin 253), (0 < i.val) → i.val < charge b →
+      257*3^i.val≤256*2^(Nat.log2 (3^i.val)+1) ∧
+      (8192:ℕ)*32768*numerator b*1000001^i.val*2^(Nat.log2 (3^i.val)) <
+        3^i.val*(8190*32767*denominator b*999999^i.val) := by decide +kernel
+  have lt : c<253 := small.trans_le (by cases strong <;> decide)
+  obtain ⟨below, above⟩ := finite strong ⟨c,lt⟩ pos small
+  refine ⟨below,?_⟩
+  have real : (8192:ℚ)*32768*(numerator strong)*1000001^c*2^(Nat.log2 (3^c)) <
+      3^c*(8190*32767*(denominator strong)*999999^c) := by exact_mod_cast above
+  have hd : (0:ℚ)<denominator strong := by cases strong <;> decide +kernel
+  have den : (0:ℚ)<8190*32767*(denominator strong)*999999^c := by positivity
+  have bound := (div_lt_iff₀ den).mpr real
+  calc
+    tail strong*step^c*(2:ℚ)^(Nat.log2 (3^c)) =
+        (8192*32768*(numerator strong)*1000001^c*2^(Nat.log2 (3^c)))/
+          (8190*32767*(denominator strong)*999999^c) := by
+          unfold tail step head
+          rw [div_pow]
+          field_simp
+    _ < 3^c := bound
+theorem incompatible (strong : Bool) {d k t c G : ℕ} (hd : 8≤d) (positive : 0<c) (low : c<charge strong)
     (eqn : (2^d+1)*G=2^d*2^k+1) (mass : G≤2^t*3^c)
-    (upper : ((2:ℚ)^t*3^c)≤G*(tail*step^c)) : False := by
+    (upper : ((2:ℚ)^t*3^c)≤G*(tail strong*step^c)) : False := by
   have D : 256≤2^d := Nat.pow_le_pow_right (by decide : 0<2) hd
   have gp : 0<G := by by_contra! z; simp [show G=0 by omega] at eqn
   have gy : G≤2^k := by nlinarith only [eqn,D]
@@ -1214,7 +1385,7 @@ theorem incompatible {d k t c G : ℕ} (hd : 8≤d) (positive : 0<c) (low : c≤
   have close : 256*2^k<257*G := by
     have q := Nat.mul_le_mul_right (2^k-G) D
     omega
-  obtain ⟨discrete,separate⟩ := gap positive low
+  obtain ⟨discrete,separate⟩ := gap strong positive low
   let j := Nat.log2 (3^c)
   have index : k≤t+j := by
     by_contra! no
@@ -1228,81 +1399,51 @@ theorem incompatible {d k t c G : ℕ} (hd : 8≤d) (positive : 0<c) (low : c≤
     have cap := gy.trans (Nat.pow_le_pow_right (by decide : 0<2) index)
     rw [pow_add] at cap
     exact_mod_cast cap
-  have posRatio : (0:ℚ)≤tail*step^c := by
-    unfold tail step
-    positivity
+  have posRatio : (0:ℚ)≤tail strong*step^c := by
+    cases strong <;> norm_num [tail,step,head,numerator,denominator]
   have chain := upper.trans (mul_le_mul_of_nonneg_right yq posRatio)
-  have rearr : (2:ℚ)^t*3^c ≤ 2^t*(tail*step^c*2^j) := by linarith only [chain]
+  have rearr : (2:ℚ)^t*3^c ≤ 2^t*(tail strong*step^c*2^j) := by linarith only [chain]
   exact (not_lt_of_ge (le_of_mul_le_mul_left rearr (by positivity : (0:ℚ)<2^t))) separate
 
-end ScarceSmooth
-#print axioms ScarceSmooth.gap
-#print axioms ScarceSmooth.incompatible
+/-- With all the indicated marks absent, the closed component has either zero
+or the stated minimum ternary weight. -/
+theorem charge_floor (strong : Bool) {G d k t c : ℕ} {P : Finset ℕ}
+    (gp : 0<G) (pr : ∀p∈P,p.Prime ∧ 5≤p)
+    (balance : G*(∏p∈P,(p+1))=(2^t*3^c)*(∏p∈P,p))
+    (off : ∀q∈P,q∉marks strong) (hd : 8≤d)
+    (eqn : (2^d+1)*G=2^d*2^k+1) (mass : G≤2^t*3^c) (pos : 0<c) :
+    charge strong ≤ c := by
+  by_contra! small
+  have cap:=upper strong gp pr balance off
+  have gq : (0:ℚ)<G := by exact_mod_cast gp
+  have up := (div_le_iff₀ gq).mp cap
+  push_cast at up
+  exact incompatible strong hd pos small eqn mass (by simpa [mul_comm] using up)
 
-namespace ScarceSmooth
-open Finset FixedThreeForest FiniteEight OddSeed
-
-/-- Account for the finite stock of smooth leaves using the additive
-occurrence count of each individual prime. -/
-def budget (W : ℕ→ℕ→ℕ) (x : ℕ) := W 3 x + 51 * ∑b∈small,W b x
-
-theorem budget_mul {W} (h : Rules W) {x y : ℕ} (hx : x≠0) (hy : y≠0) :
-    budget W (x*y)=budget W x+budget W y := by
-  simp only [budget,h.mult _ _ _ hx hy,sum_add_distrib,Nat.mul_add]
-  omega
-
-set_option maxRecDepth 2000 in
-theorem root_bound {W} (h : Rules W) {m e : ℕ} (_hm : Odd m) (r : e%8=4)
-    (ternary : W 3 (256^m+1)+W 3 (3^e+1)≤e)
-    (simple : ∀p,p.Prime → 5≤p → W p (256^m+1)+W p (3^e+1)≤1) :
-    budget W (256^m+1) + 3 ≤ e+51*16 + budget W 257 := by
-  let A:=256^m+1
-  have mark := FiniteEight.seed_marks h r
-  have seven : W 7 A=0 := by have := simple 7 (by decide) (by decide); dsimp only [A]; omega
-  have prs : ∀p∈small, p.Prime ∧ 5≤p := by decide +kernel
-  have other : ∑p∈small.erase 7,W p A ≤ ∑_p∈small.erase 7,1 := by
-    apply sum_le_sum
-    intro p hp
-    obtain ⟨pq,p5⟩ := prs p (mem_of_mem_erase hp)
-    exact (Nat.le_add_right _ _).trans (simple p pq p5)
-  have card : (small.erase 7).card=17 := by decide
-  rw [sum_const,smul_eq_mul,mul_one,card] at other
-  have full : ∑p∈small,W p A ≤17 := by
-    rw [←add_sum_erase _ (fun p=>W p A) (by decide : 7∈small),seven,zero_add]
-    exact other
-  have eleven : 1≤W 11 257 := by
-    have own:=h.shift 11 11 (by decide) (by decide)
-    have core:=h.shift 11 43 (by decide) (by decide)
-    have through:=h.shift 11 257 (by decide) (by decide)
-    have div1:=weight_mono h 11 (by decide : 44≠0) (by decide : 11∣44)
-    have div2:=weight_mono h 11 (by decide : 258≠0) (by decide : 43∣258)
-    norm_num at own core through
-    omega
-  have use := single_le_sum (f:=fun p=>W p 257) (fun _ _=>Nat.zero_le _) (by decide : 11∈small)
-  have three:=FiniteEight.seed_weight h
-  change W 3 A + W 3 (3^e+1) ≤e at ternary
-  change W 3 A+51*(∑p∈small,W p A)+3≤e+51*16+(W 3 257+51*(∑p∈small,W p 257))
-  omega
-
-end ScarceSmooth
+end ScarceMillion
+#print axioms ScarceMillion.small_complete
+#print axioms ScarceMillion.available_count
+#print axioms ScarceMillion.upper
+#print axioms ScarceMillion.gap
+#print axioms ScarceMillion.charge_floor
 
 
 namespace ScarceSmooth
 open Finset FixedThreeForest FiniteEight OddSeed
 /-- Every composite successor of a predecessor exponent costs two copies
 of 3. These charges add along a single tower even without a mass bound. -/
-private theorem tower_weighted (V : ℕ→ℕ) (mult : ∀x y,x≠0 → y≠0 → V (x*y)=V x+V y)
+private theorem tower_weighted {price : ℕ} (V : ℕ→ℕ) (mult : ∀x y,x≠0 → y≠0 → V (x*y)=V x+V y)
     {m p v : ℕ} (hm : Odd m) (po : Odd p) (p2 : 2≤p) (pv : p^v∣m)
     (localCost : ∀d k g:ℕ, 8≤d → d≤k → (2^d+1)*g=2^d*2^k+1 → g∣256^m+1 →
-      ¬(d+1).Prime → 53≤V g) :
-    53*stages p v ≤ V (layer 256 (p^v)) := by
+      ¬(d+1).Prime → price≤V g) :
+    price*stages p v ≤ V (layer 256 (p^v)) := by
   let a (j : ℕ) := 256^(p^j)+1
   have base (j : ℕ) : a j=2^(8*p^j)+1 := by simp only [a,pow_mul]; rfl
   have toMain {j : ℕ} (jv : j≤v) : a j∣256^m+1 := by
     obtain ⟨k,eq⟩ := (pow_dvd_pow p jv).trans pv
     have odd := (Nat.odd_mul.mp (eq ▸ hm)).2
     rw [eq,pow_mul]; simpa only [a,one_pow] using odd.nat_add_dvd_pow_add_pow (256^(p^j)) 1
-  have grow (j : ℕ) (jv : j≤v) : V 257 + 53*stages p j ≤ V (a j) := by
+  have grow (j : ℕ) (jv : j≤v) : V 257 + price*stages p j ≤ V (a j) := by
     induction j with
     | zero => simp [a,stages]
     | succ j ih =>
@@ -1326,8 +1467,10 @@ private theorem tower_weighted (V : ℕ→ℕ) (mult : ∀x y,x≠0 → y≠0 �
       by_cases comp : ¬(8*p^j+1).Prime
       · have v := localCost d _ g dp (by simpa using Nat.mul_le_mul_left d (show 1≤p-1 by omega)) rel dvd comp
         have step : stages p (j+1)=stages p j+1 := by simp [stages,range_add_one,filter_insert,comp]
+        rw [step,Nat.mul_add,Nat.mul_one]
         omega
       · have step : stages p (j+1)=stages p j := by simp [stages,range_add_one,filter_insert,comp]
+        rw [step]
         omega
   have out := grow v le_rfl
   have eq := layer_eq 256 (po.pow (n:=v))
@@ -1338,11 +1481,11 @@ private theorem tower_weighted (V : ℕ→ℕ) (mult : ∀x y,x≠0 → y≠0 �
 
 /-- Odd prime-power towers with different base primes are coprime after
 normalization, so a finite marking suffices to bound their total cost. -/
-theorem weighted_sum (V : ℕ→ℕ) (mult : ∀x y,x≠0 → y≠0 → V (x*y)=V x+V y)
+theorem weighted_sum {price : ℕ} (V : ℕ→ℕ) (mult : ∀x y,x≠0 → y≠0 → V (x*y)=V x+V y)
     {m : ℕ} (hm : Odd m)
     (localCost : ∀d k g:ℕ, 8≤d → d≤k → (2^d+1)*g=2^d*2^k+1 → g∣256^m+1 →
-      ¬(d+1).Prime → 53≤V g) :
-    V 257 + 53*(∑p∈m.primeFactors,stages p (m.factorization p)) ≤ V (256^m+1) := by
+      ¬(d+1).Prime → price≤V g) :
+    V 257 + price*(∑p∈m.primeFactors,stages p (m.factorization p)) ≤ V (256^m+1) := by
   let K:=m.primeFactors
   let u (p : ℕ):=p^m.factorization p
   let f (p : ℕ):=layer 256 (u p)
@@ -1384,83 +1527,154 @@ theorem weighted_sum (V : ℕ→ℕ) (mult : ∀x y,x≠0 → y≠0 → V (x*y)=
 end ScarceSmooth
 #print axioms ScarceSmooth.weighted_sum
 
-namespace ScarceSmooth
+namespace SmoothBudgets
 open Finset FixedThreeForest FiniteEight
 
-theorem local_cost {W} (h : Rules W) {d k g : ℕ} (hd : 8≤d) (dk : d≤k)
-    (eqn : (2^d+1)*g=2^d*2^k+1) (simple : ∀p,p.Prime → 5≤p → W p g≤1)
-    (no7 : W 7 g=0) (comp : ¬(d+1).Prime) : 53≤budget W g := by
-  classical
-  have two:=composite_cost h (by omega) dk eqn simple no7 comp
-  by_cases busy : ∃b∈small,1≤W b g
-  · obtain ⟨b,hb,pay⟩:=busy
-    have count := single_le_sum (f:=fun p=>W p g) (fun _ _=>Nat.zero_le _) hb
-    dsimp only [budget]
-    omega
-  have enough : 53≤W 3 g := by
-    by_contra! low
-    have gp : 0<g := by by_contra! z; simp [show g=0 by omega] at eqn
-    obtain ⟨L,hL,cnt,bal⟩:=occurrence_list h g gp
-    have nodup : L.Nodup := List.nodup_iff_count_le_one.mpr (fun p=>by
-      by_cases hp : p∈L
-      · obtain ⟨pr,lb⟩:=hL p hp
-        rw [cnt p pr lb]; exact simple p pr lb
-      · simp [List.count_eq_zero_of_not_mem hp])
-    let P:=L.toFinset
-    have pr (p : ℕ) (hp : p∈P) : p.Prime ∧ 5≤p := hL p (List.mem_toFinset.mp hp)
-    have eq : g*(∏p∈P,(p+1))=(2^(W 2 g)*3^(W 3 g))*(∏p∈P,p) := by
-      dsimp only [P]
-      rw [List.prod_toFinset _ nodup,List.prod_toFinset _ nodup]
-      simpa using bal
-    have clean (p : ℕ) (hp : p∈P) (smooth : ChargedSmoothTail.smoothSuccessor p) : 2048≤p := by
-      by_contra! smallp
-      have s := small_complete (pr p hp).1 (pr p hp).2 smallp.le (fun q hq=>
-        smooth q (Nat.prime_of_mem_primeFactors hq) (Nat.dvd_of_mem_primeFactors hq))
-      have count := List.count_pos_iff.mpr (List.mem_toFinset.mp hp)
-      rw [cnt p (pr p hp).1 (pr p hp).2] at count
-      exact busy ⟨p,s,count⟩
-    have cutoff := ChargedSmoothTail.cutoff_2048 gp pr eq clean
-    have ub := (div_le_iff₀ (by exact_mod_cast gp : (0:ℚ)<g)).mp cutoff
-    push_cast at ub
-    apply incompatible hd (by omega) (by omega) eqn (mass_ge h gp)
-    simpa only [tail,step,mul_comm (g:ℚ)] using ub
-  dsimp only [budget]
+def stock (S : Finset ℕ) (W : ℕ→ℕ→ℕ) (x : ℕ) := ∑b∈S,W b x
+
+def budget (S T : Finset ℕ) (W : ℕ→ℕ→ℕ) (x : ℕ) :=
+  W 3 x + 51*stock S W x + 200*stock T W x
+
+theorem mult (S T : Finset ℕ) {W} (h : Rules W) {x y : ℕ} (hx : x≠0) (hy : y≠0) :
+    budget S T W (x*y)=budget S T W x+budget S T W y := by
+  simp only [budget,stock,h.mult _ _ _ hx hy,sum_add_distrib,Nat.mul_add]
   omega
 
-/-- In the fixed exponent 764 all eligible tower positions together number
-at most 29. The stock of 16 available smooth primes is global in m. -/
-theorem stages29 {W} (h : Rules W) {m : ℕ} (hm : Odd m)
+/-- A certificate about one finite forest suffices for every block. -/
+def Forbids (S : Finset ℕ) (threshold : ℕ) : Prop :=
+  ∀ {d k t c g : ℕ} {P : Finset ℕ}, 8≤d → 0<c → c<threshold →
+    (2^d+1)*g=2^d*2^k+1 → 0<g → g≤2^t*3^c →
+    (∀p∈P,p.Prime ∧ 5≤p) → (∀p∈P,p∉S) →
+    g*(∏p∈P,(p+1))=(2^t*3^c)*(∏p∈P,p) → False
+
+theorem clean_cost {S : Finset ℕ} {threshold : ℕ} (certificate : Forbids S threshold)
+    {W} (h : Rules W) {d k g : ℕ} (hd : 8≤d) (eqn : (2^d+1)*g=2^d*2^k+1)
+    (nonzero : 0<W 3 g) (simple : ∀p,p.Prime → 5≤p → W p g≤1)
+    (unused : stock S W g=0) : threshold≤W 3 g := by
+  by_contra! low
+  have gp : 0<g := by by_contra! z; simp [show g=0 by omega] at eqn
+  obtain ⟨L,hL,cnt,bal⟩:=occurrence_list h g gp
+  have nd : L.Nodup := List.nodup_iff_count_le_one.mpr (fun p=>by
+    by_cases hp : p∈L
+    · obtain ⟨pr,lb⟩:=hL p hp
+      rw [cnt p pr lb]; exact simple p pr lb
+    · simp [List.count_eq_zero_of_not_mem hp])
+  let P := L.toFinset
+  have pr (p : ℕ) (hp : p∈P) : p.Prime ∧ 5≤p := hL p (List.mem_toFinset.mp hp)
+  apply certificate hd nonzero low eqn gp (mass_ge h gp) pr
+  · intro p hp inside
+    have seen:=List.count_pos_iff.mpr (List.mem_toFinset.mp hp)
+    rw [cnt _ (pr p hp).1 (pr p hp).2] at seen
+    have sum:=single_le_sum (f:=fun b=>W b g) (fun _ _=>Nat.zero_le _) inside
+    change (∑b∈S,W b g)=0 at unused
+    omega
+  · dsimp only [P]
+    rw [List.prod_toFinset _ nd,List.prod_toFinset _ nd]
+    simpa using bal
+
+/-- Two disjoint allocations of scarce marks suffice to bound the total number
+of positions. A low-cost block spends one of the marks in each relevant set. -/
+theorem price {S T : Finset ℕ} (low : Forbids S 53) (high : Forbids T 253)
+    {W} (h : Rules W) {d k g : ℕ} (hd : 8≤d) (dk : d≤k)
+    (eqn : (2^d+1)*g=2^d*2^k+1) (simple : ∀p,p.Prime → 5≤p → W p g≤1)
+    (no7 : W 7 g=0) (comp : ¬(d+1).Prime) : 253≤budget S T W g := by
+  have two:=composite_cost h (by omega) dk eqn simple no7 comp
+  have min : 53≤W 3 g+51*stock S W g := by
+    by_cases z : stock S W g=0
+    · have := clean_cost low h hd eqn (by omega) simple z; omega
+    · omega
+  by_cases z : stock T W g=0
+  · have := clean_cost high h hd eqn (by omega) simple z
+    dsimp only [budget]; omega
+  · dsimp only [budget]; omega
+
+set_option maxRecDepth 2000 in
+private theorem eleven {W} (h : Rules W) : 1≤W 11 257 := by
+  have own:=h.shift 11 11 (by decide) (by decide)
+  have core:=h.shift 11 43 (by decide) (by decide)
+  have through:=h.shift 11 257 (by decide) (by decide)
+  have a:=weight_mono h 11 (by decide : 44≠0) (by decide : 11∣44)
+  have b:=weight_mono h 11 (by decide : 258≠0) (by decide : 43∣258)
+  norm_num at own core through
+  omega
+
+theorem stock_bound {W} (h : Rules W) {S : Finset ℕ} (prime : ∀p∈S,p.Prime ∧ 5≤p)
+    (s7 : 7∈S) (s11 : 11∈S) {m : ℕ} (no7 : W 7 (256^m+1)=0)
+    (simple : ∀p,p.Prime → 5≤p → W p (256^m+1)≤1) :
+    stock S W (256^m+1)≤((S.erase 7).erase 11).card+stock S W 257 := by
+  let A:=256^m+1
+  have b := sum_le_sum (s:=S.erase 7) (f:=fun p=>W p A) (g:=fun _=>1) (fun p hp=>
+    simple p (prime p (mem_of_mem_erase hp)).1 (prime p (mem_of_mem_erase hp)).2)
+  have use:=(eleven h).trans (single_le_sum (f:=fun p=>W p 257) (fun _ _=>Nat.zero_le _) s11)
+  have eq : stock S W A = ∑p∈S.erase 7,W p A := by
+    dsimp only [stock]
+    rw [←add_sum_erase _ (fun p=>W p A) s7,no7,zero_add]
+  rw [sum_const,smul_eq_mul,mul_one] at b
+  have cut:=card_erase_add_one (mem_erase.mpr ⟨(by decide : (11:ℕ)≠7),s11⟩)
+  change 1 ≤ stock S W 257 at use
+  rw [eq]
+  omega
+
+theorem stages_bound {S T : Finset ℕ} (low : Forbids S 53) (high : Forbids T 253)
+    (ps : ∀p∈S,p.Prime ∧ 5≤p) (pt : ∀p∈T,p.Prime ∧ 5≤p)
+    (s7 : 7∈S) (s11 : 11∈S) (t7 : 7∈T) (t11 : 11∈T)
+    {W} (h : Rules W) {m : ℕ} (hm : Odd m)
     (ternary : W 3 (256^m+1)+W 3 (3^764+1)≤764)
     (simple : ∀p,p.Prime → 5≤p → W p (256^m+1)+W p (3^764+1)≤1) :
-    ¬3∣m ∧ (∑p∈m.primeFactors,stages p (m.factorization p))≤29 := by
+    ¬3∣m ∧ 253*(∑p∈m.primeFactors,stages p (m.factorization p))≤
+      761+51*((S.erase 7).erase 11).card+200*((T.erase 7).erase 11).card := by
   let A:=256^m+1
   have mark:=FiniteEight.seed_marks h (e:=764) (by decide)
   have clean : W 7 A=0 := by have := simple 7 (by decide) (by decide); dsimp only [A]; omega
-  have cap := root_bound h hm (by decide : 764%8=4) ternary simple
-  have all := weighted_sum (budget W) (fun _ _=>budget_mul h) hm (by
-    intro d k g hd dk eq div comp
-    have mono (p : ℕ) := weight_mono h p (by positivity : 256^m+1≠0) div
+  have cap (p : ℕ) (pp : p.Prime) (lb : 5≤p) : W p A≤1 :=
+    (Nat.le_add_right _ _).trans (simple p pp lb)
+  have es:=stock_bound h ps s7 s11 clean cap
+  have et:=stock_bound h pt t7 t11 clean cap
+  have all := ScarceSmooth.weighted_sum (budget S T W) (fun _ _=>mult S T h) hm (by
+    intro d k g hd dk eq dvd comp
+    have mono (p : ℕ) := weight_mono h p (by positivity : 256^m+1≠0) dvd
     have no : W 7 g=0 := by have := mono 7; change W 7 (256^m+1)=0 at clean; omega
-    exact local_cost h hd dk eq (fun p pr lb=>(mono p).trans ((Nat.le_add_right _ _).trans (simple p pr lb))) no comp)
+    exact price low high h hd dk eq (fun p pr lb=>(mono p).trans (cap p pr lb)) no comp)
+  have seed:=FiniteEight.seed_weight h
+  dsimp only [budget] at all
   exact ⟨not_three h hm clean,by omega⟩
 
-/-- Exponents at individual primes are at most 44. For p=1 mod 3 all
-positions qualify, giving a limit of 29. -/
-theorem height44 {m : ℕ} (no3 : ¬3∣m) (sum : (∑p∈m.primeFactors,stages p (m.factorization p))≤29)
+end SmoothBudgets
+#print axioms SmoothBudgets.stages_bound
+
+namespace FiniteMiddle
+open Finset FixedThreeForest FiniteEight ScarceMillion SmoothBudgets
+
+set_option maxRecDepth 10000 in
+theorem stages19 {W} (h : Rules W) {m : ℕ} (hm : Odd m)
+    (ternary : W 3 (256^m+1)+W 3 (3^764+1)≤764)
+    (simple : ∀p,p.Prime → 5≤p → W p (256^m+1)+W p (3^764+1)≤1) :
+    ¬3∣m ∧ (∑p∈m.primeFactors,stages p (m.factorization p))≤19 := by
+  have cert (b : Bool) : Forbids (marks b) (charge b) := by
+    intro d k t c g P hd pos low eq gp ge pr off bal
+    exact (not_le_of_gt low) (charge_floor b gp pr bal off hd eq ge pos)
+  have prime (b : Bool) : ∀p∈marks b,p.Prime ∧ 5≤p := by
+    intro p ip
+    cases b
+    · simp only [marks, lowMarks, Bool.false_eq_true, if_false, mem_insert, mem_singleton] at ip
+      rcases ip with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide +kernel
+    · simp only [marks, highMarks, if_true, mem_insert, mem_singleton] at ip
+      rcases ip with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide +kernel
+  have seven (b : Bool) : 7∈marks b := by cases b <;> decide
+  have eleven (b : Bool) : 11∈marks b := by cases b <;> decide
+  obtain ⟨off,all⟩:=stages_bound (cert false) (cert true) (prime false) (prime true)
+    (seven _) (eleven _) (seven _) (eleven _) h hm ternary simple
+  rw [available_count false,available_count true] at all
+  change 253*(∑p∈m.primeFactors,stages p (m.factorization p)) ≤ 4973 at all
+  exact ⟨off,by omega⟩
+theorem height28 {m : ℕ} (no3 : ¬3∣m) (sum : (∑p∈m.primeFactors,stages p (m.factorization p))≤19)
     {p : ℕ} (ip : p∈m.primeFactors) :
-    m.factorization p≤44 ∧ (p%3=1 → m.factorization p≤29) := by
+    m.factorization p≤28 ∧ (p%3=1 → m.factorization p≤19) := by
   have off : ¬3∣p := fun dv=>no3 (dv.trans (Nat.dvd_of_mem_primeFactors ip))
   have cost:=(single_le_sum (f:=fun q=>stages q (m.factorization q)) (fun _ _=>Nat.zero_le _) ip).trans sum
   have count := count_le (e:=m.factorization p) off
   rw [lower_count] at count
   split_ifs at count <;> constructor <;> omega
-
-end ScarceSmooth
-#print axioms ScarceSmooth.stages29
-#print axioms ScarceSmooth.height44
-
-namespace ScarceSmooth
-open Finset FixedThreeForest FiniteEight
 
 theorem finite_size {m N : ℕ} (no3 : ¬3∣m) (sum : (∑p∈m.primeFactors,stages p (m.factorization p))≤N) :
     m.primeFactorsList.length≤2*N ∧ m.primeFactors.card≤N := by
@@ -1485,13 +1699,13 @@ middle branch, without a lower bound on their smallest ordinary factor. -/
 theorem unitary_size {n m : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (only3 : ∀p,p.Prime ∧ p≠2 ∧ p^2∣n ↔ p=3) (hm : Odd m)
     (hbin : padicValNat 2 n=8*m) (he : n.factorization 3=764) :
-    m.primeFactorsList.length≤58 ∧ m.primeFactors.card≤29 ∧
-      ∀p∈m.primeFactors,m.factorization p≤44 ∧ (p%3=1 → m.factorization p≤29) := by
+    m.primeFactorsList.length≤38 ∧ m.primeFactors.card≤19 ∧
+      ∀p∈m.primeFactors,m.factorization p≤28 ∧ (p%3=1 → m.factorization p≤19) := by
   obtain ⟨W,h,three,simple⟩:=unitary_model hn only3 hm hbin (by rw [he])
   rw [he] at three simple
-  obtain ⟨off,cap⟩:=stages29 h hm three simple
+  obtain ⟨off,cap⟩:=stages19 h hm three simple
   have both:=finite_size off cap
-  exact ⟨both.1,both.2,fun _ hp=>height44 off cap hp⟩
+  exact ⟨both.1,both.2,fun _ hp=>height28 off cap hp⟩
 
 theorem marking_size {T : (ℕ→ℕ)→ℕ→ℕ→ℕ→ℕ}
     (rules : ∀g b c, T g b c 2=b ∧ T g b c 3=c ∧
@@ -1500,13 +1714,13 @@ theorem marking_size {T : (ℕ→ℕ)→ℕ→ℕ→ℕ→ℕ}
     {m : ℕ} (hm : Odd m)
     (fits : ∀(g:ℕ→ℕ) (B c:ℕ),(∀p,B<p → g p=0) →
       T g 0 c ((256^m+1)*(1+3^764))≤764*c+∑p∈range (B+1),g p) :
-    m.primeFactorsList.length≤58 ∧ m.primeFactors.card≤29 ∧
-      ∀p∈m.primeFactors,m.factorization p≤44 ∧ (p%3=1 → m.factorization p≤29) := by
+    m.primeFactorsList.length≤38 ∧ m.primeFactors.card≤19 ∧
+      ∀p∈m.primeFactors,m.factorization p≤28 ∧ (p%3=1 → m.factorization p≤19) := by
   obtain ⟨W,h,three,simple⟩:=marking_model rules hm (by decide : 764%8=4) fits
-  obtain ⟨off,cap⟩:=stages29 h hm three simple
+  obtain ⟨off,cap⟩:=stages19 h hm three simple
   have both:=finite_size off cap
-  exact ⟨both.1,both.2,fun _ hp=>height44 off cap hp⟩
+  exact ⟨both.1,both.2,fun _ hp=>height28 off cap hp⟩
 
-end ScarceSmooth
-#print axioms ScarceSmooth.unitary_size
-#print axioms ScarceSmooth.marking_size
+end FiniteMiddle
+#print axioms FiniteMiddle.unitary_size
+#print axioms FiniteMiddle.marking_size
