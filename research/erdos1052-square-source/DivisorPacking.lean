@@ -437,3 +437,60 @@ theorem square_budget {n p q : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
 #print axioms excess_collision
 #print axioms square_budget
 end SquareDivisorPacking
+
+/- Count the indices at a ramified prime-power threshold. -/
+namespace SquareDivisorPacking
+open Finset
+
+/-- The odd quotient condition keeps the whole power of two in every index.
+The remaining choices are exactly the divisors of the indicated odd cofactor. -/
+theorem index_set {a m u : ℕ} (hm : 2 ≤ m) (om : Odd m) (ou : Odd u) :
+    indices (2^a*m*u) m = u.divisors.image (fun c => (2^a*m)*c) := by
+  classical
+  let b := 2^a*m
+  have bp : 0<b := Nat.mul_pos (pow_pos (by decide) _) (by omega)
+  have up : u≠0 := by rintro rfl; exact (by decide : ¬Odd (0:ℕ)) ou
+  have mb : m∣b := dvd_mul_left _ _
+  ext d
+  constructor
+  · intro h
+    obtain ⟨dd,_,md,od⟩ := mem_filter.mp h
+    obtain ⟨de,_⟩ := Nat.mem_divisors.mp dd
+    have prod : d*((b*u)/d)=b*u := Nat.mul_div_cancel' de
+    have tw : 2^a ∣ d := by
+      apply (od.coprime_two_left.pow_left a).dvd_of_dvd_mul_right
+      rw [prod]
+      exact dvd_mul_of_dvd_left (dvd_mul_right _ _) _
+    obtain ⟨c,hc⟩ := (om.coprime_two_left.pow_left a).mul_dvd_of_dvd_of_dvd tw md
+    change d=b*c at hc
+    refine mem_image.mpr ⟨c,Nat.mem_divisors.mpr ⟨?_,up⟩,hc.symm⟩
+    rw [hc] at de
+    exact Nat.dvd_of_mul_dvd_mul_left bp de
+  · intro h
+    obtain ⟨c,dc,rfl⟩ := mem_image.mp h
+    obtain ⟨cu,_⟩ := Nat.mem_divisors.mp dc
+    have cp := Nat.pos_of_dvd_of_pos cu (Nat.pos_of_ne_zero up)
+    have b2 : m≤b := Nat.le_of_dvd bp mb
+    have d2 : b≤b*c := Nat.le_of_dvd (Nat.mul_pos bp cp) (dvd_mul_right _ _)
+    refine mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨Nat.mul_dvd_mul_left b cu,
+      (Nat.mul_pos bp (Nat.pos_of_ne_zero up)).ne'⟩,hm.trans (b2.trans d2),mb.trans (dvd_mul_right _ _),?_⟩
+    change Odd ((b*u)/(b*c))
+    rw [Nat.mul_div_mul_left _ _ bp]
+    have mprod := Nat.mul_div_cancel' cu
+    have oddmul : Odd (c*(u/c)) := by rwa [mprod]
+    exact (Nat.odd_mul.mp oddmul).2
+
+theorem ramified_count {p a h t v : ℕ} (hp : p.Prime) (hodd : p≠2) (hh : 1≤h)
+    (ov : Odd v) (cv : p.Coprime v) :
+    (indices (2^a*p^h*(p^t*v)) (p^h)).card = (t+1)*v.divisors.card := by
+  classical
+  have po := hp.odd_of_ne_two hodd
+  have ph : 2≤p^h := hp.two_le.trans (Nat.le_self_pow (by omega) _)
+  rw [index_set ph po.pow (po.pow.mul ov),card_image_of_injective]
+  · rw [(cv.pow_left t).card_divisors_mul,Nat.divisors_prime_pow hp,card_map,card_range]
+  · intro x y eq
+    exact Nat.eq_of_mul_eq_mul_left (by positivity : 0<2^a*p^h) eq
+
+#print axioms index_set
+#print axioms ramified_count
+end SquareDivisorPacking
