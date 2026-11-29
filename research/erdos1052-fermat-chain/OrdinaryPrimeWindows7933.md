@@ -27,6 +27,7 @@ To replay the Lean results, build the sibling BinaryIndexAlternatives module and
 9. [FourteenthOrdinaryBounds.lean](FourteenthOrdinaryBounds.lean). The low- and high-branch bounds and the sharper integer comparisons are given in the [fourteenth-prime calculation](FourteenthOrdinaryWindow7933.md).
 10. [SixteenOrdinaryPrimes.lean](SixteenOrdinaryPrimes.lean). At least sixteen ordinary primes are forced in the original branches. The shifts of the thirteenth and fourteenth primes together contribute at most 291 units of two-adic valuation at low index or 534 at high index. After all fourteen primes, the missing valuation is at least $a-364$ or $a-607$. At $a\ge1616$ a further prime must occur, and exterior parity supplies another.
 11. [HighIndexOrdinaryWindows.lean](HighIndexOrdinaryWindows.lean) and [ResidualOrdinaryCounts.lean](ResidualOrdinaryCounts.lean). The [component-count argument](PrefixOrdinaryCounts7933.md) gives stronger branch counts.
+12. [LowIndexEighteen.lean](LowIndexEighteen.lean) derives divisibility by 128 of the exponent of 65537 and proves the low count of eighteen.
 
 ## Which primes can occur in position twelve?
 
