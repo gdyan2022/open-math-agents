@@ -981,3 +981,108 @@ theorem payer {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   exact ⟨u,mu,by omega,exp,eo,notF,om,t,mt,ot⟩
 
 end FermatCollectiveShape
+
+/- A prime seven modulo twelve cannot be supplied by an even power.
+When an ordinary Fermat divisor supplies it directly, the ratio of its
+shift to the recipient is fourteen modulo twenty-four. -/
+
+namespace FermatSevenUpstream
+open Finset FermatOddSources
+
+theorem exponent_odd {u v e : ℕ} (up : u.Prime) (ur : u%12=7)
+    (dv : u∣1+v^e) : Odd e := by
+  let : Fact u.Prime := ⟨up⟩
+  apply Nat.not_even_iff_odd.mp
+  rintro ⟨k,hk⟩
+  have zero := (ZMod.natCast_eq_zero_iff (1+v^e) u).mpr dv
+  push_cast at zero
+  apply (ZMod.mod_four_ne_three_of_sq_eq_neg_one (p:=u) (y:=(v:ZMod u)^k) ?_) (by omega)
+  rw [pow_two,←pow_add,←hk]
+  linear_combination zero
+
+theorem upstream {n u : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (d2 : 2∣n)
+    (mu : u∈n.primeFactors.erase 2) (ur : u%12=7) (outside : ¬u∣2^padicValNat 2 n+1)
+    (five : n.factorization 5=1) (three : n.factorization 3=1)
+    (exclusive : ∀r∈n.primeFactors,3∣shift n r → r=5) :
+    ∃v∈n.primeFactors.erase 2,u∣shift n v ∧ Odd (n.factorization v) ∧
+      v%3=1 ∧ v≠u := by
+  have m := mem_of_mem_erase mu
+  have up := Nat.prime_of_mem_primeFactors m
+  have eu := up.factorization_pos_of_dvd hn.2.ne' (Nat.dvd_of_mem_primeFactors m)
+  have b := LTS1052S4E.source_budget hn d2 up (ne_of_mem_erase mu)
+  rw [Nat.factorization_eq_zero_of_not_dvd outside,zero_add] at b
+  have src : ∃v∈n.primeFactors.erase 2,u∣shift n v := by
+    by_contra! no
+    have z : ∀v∈n.primeFactors.erase 2,(1+v^n.factorization v).factorization u=0 :=
+      fun v mv => Nat.factorization_eq_zero_of_not_dvd (no v mv)
+    rw [Finset.sum_eq_zero z] at b
+    omega
+  obtain ⟨v,mv,dv⟩ := src
+  have vm := mem_of_mem_erase mv
+  have vp := Nat.prime_of_mem_primeFactors vm
+  have odd := exponent_odd up ur dv
+  have hi : 6 < u := by omega
+  have v5 : v≠5 := by
+    rintro rfl
+    have ss : shift n 5=6 := by rw [shift,five,pow_one]
+    have := Nat.le_of_dvd (by decide : 0 < 6) (ss ▸ dv : u∣6)
+    omega
+  have v3 : v≠3 := by
+    rintro rfl
+    have ss : shift n 3=4 := by rw [shift,three,pow_one]
+    have := Nat.le_of_dvd (by decide : 0 < 4) (ss ▸ dv : u∣4)
+    omega
+  have v1 : v%3=1 := by
+    have np : ¬3∣v := fun d=>v3 ((Nat.prime_dvd_prime_iff_eq Nat.prime_three vp).mp d).symm
+    by_contra no
+    have r : v≡2 [MOD 3] := by change v%3=2%3; omega
+    obtain ⟨k,hk⟩ := odd
+    have sq := (r.pow 2).trans (by decide : (2:ℕ)^2≡1 [MOD 3])
+    have p : v^n.factorization v≡2 [MOD 3] := by
+      rw [hk,pow_succ,pow_mul]
+      simpa using (sq.pow k).mul r
+    change v^n.factorization v%3=2%3 at p
+    exact v5 (exclusive v vm (by dsimp [shift]; omega))
+  have ne : v≠u := by
+    rintro rfl
+    have self := dvd_pow_self v eu.ne'
+    exact vp.not_dvd_one ((Nat.dvd_add_left self).mp dv)
+  exact ⟨v,mv,dv,odd,v1,ne⟩
+
+theorem fermat_ratio {u v a : ℕ} (ur : u%12=7) (vp : v.Prime) (v1 : v%3=1)
+    (high : 1024≤a) (pure : ordCompl[2] a=1) (fv : v∣2^a+1) (dv : u∣v+1) :
+    ∃k,v+1=u*k ∧ k%24=14 ∧ 14*u≤v+1 ∧ (¬7∣v+1 → 38*u≤v+1) := by
+  let j := a.factorization 2
+  have eq : a=2^j := LTS1052S4E.power_two_exponent pure
+  have j2 : 1 < j := by
+    by_contra! low
+    have le := Nat.pow_le_pow_right (by decide : 0 < 2) low
+    rw [←eq] at le
+    omega
+  have four := FermatFiveTerminal.fermat_divisor eq j2 vp fv
+  have da : 2∣a := by have := dvd_pow_self 2 (show j≠0 by omega); rwa [←eq] at this
+  have d8 : 8∣v-1 := (Nat.mul_dvd_mul_left 4 da).trans four
+  have vpos := vp.two_le
+  obtain ⟨k,e⟩ := dv
+  have h : (v+1)%24=(u*k)%24 := congrArg (fun s:ℕ=>s%24) e
+  rw [Nat.mul_mod] at h
+  have ulo : u%24=7 ∨ u%24=19 := by omega
+  have lo : (v+1)%24=2 := by omega
+  rw [lo] at h
+  have cert : ∀j:Fin 24,(7*j.val)%24=2 ∨ (19*j.val)%24=2 → j.val=14 := by decide +kernel
+  have kr : k%24=14 := cert ⟨_,Nat.mod_lt k (by decide)⟩ (by
+    rcases ulo with hh|hh
+    · exact Or.inl (hh ▸ h.symm)
+    · exact Or.inr (hh ▸ h.symm))
+  refine ⟨k,e,kr,?_,?_⟩
+  · rw [e,mul_comm u]
+    exact Nat.mul_le_mul_right u (by omega)
+  · intro no
+    have ne : k≠14 := by
+      rintro rfl
+      rw [e] at no
+      exact no ((by decide : 7∣14).mul_left u)
+    rw [e,mul_comm u]
+    exact Nat.mul_le_mul_right u (by omega)
+
+end FermatSevenUpstream
