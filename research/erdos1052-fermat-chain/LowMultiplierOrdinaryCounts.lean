@@ -1,4 +1,5 @@
 import LowBinaryRankBounds
+import ExtendedBinarySquarefreeBound
 
 /-! In the low 7933/19423 branch, at most twenty-four ordinary primes
 force the binary exponent below 466958. In particular, a composite
@@ -426,5 +427,11 @@ theorem nonsquarefree {n y m:ℕ} (h:Branch n y m) (ne:y≠65537) (y4:4∣n.fact
     36≤(ordinary n {65537,y}).card :=
   FermatRamifiedRank.thirty_six h ne y4 a48 (fun _=>FermatBinaryLiftTable.window)
     (fun v=>FermatBinaryLiftFinal.squarefree h (by omega)) bad
+
+theorem nonsquarefree_thirty_eight {n y m:ℕ} (h:Branch n y m) (ne:y≠65537)
+    (y4:4∣n.factorization y) (a48:48≤n.factorization 2) (bad:¬Squarefree (2^n.factorization 2+1)) :
+    38≤(ordinary n {65537,y}).card :=
+  FermatRamifiedRank.thirty_eight h ne y4 a48 (fun _=>FermatBinaryLiftTable.window)
+    (fun v=>FermatExtendedSquarefreeWindow.squarefree h (by omega)) bad
 
 end FermatLowMultiplierCounts
