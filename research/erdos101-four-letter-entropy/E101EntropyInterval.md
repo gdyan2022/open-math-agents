@@ -47,7 +47,7 @@ The point $r=0$ gives equality directly. This step does not require any previous
 
 ## The finite certificate
 
-Run `e101_entropy_interval.py` with standard Python 3. It covers both closed boxes with axis-aligned dyadic subboxes. A leaf is accepted when its ordering condition is impossible, when the entire subbox meets the point-mass estimate above, or when a lower bound for $8E$ at the low corner is at least an upper bound for $7D$ at the high corner. These corner estimates hold throughout the subbox because both functions are coordinatewise nondecreasing. Otherwise both children are checked. All endpoints are integers in units of $2^{-48}$; homogeneity permits direct evaluation of $E,D$ at these integer endpoints.
+Run `mise exec python@3.12.13 -- python3 -I e101_entropy_interval.py`. It covers both closed boxes with axis-aligned dyadic subboxes. A leaf is accepted when its ordering condition is impossible, when the entire subbox meets the point-mass estimate above, or when a lower bound for $8E$ at the low corner is at least an upper bound for $7D$ at the high corner. These corner estimates hold throughout the subbox because both functions are coordinatewise nondecreasing. Otherwise both children are checked. All endpoints are integers in units of $2^{-48}$; homogeneity permits direct evaluation of $E,D$ at these integer endpoints.
 
 For completeness, if $x\ge1$ is integral, factor $x=2^e u$ with $1\le u<2$ and put $t=(u-1)/(u+1)$. For $0\le t\le1/3$ use
 

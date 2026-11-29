@@ -1,5 +1,9 @@
 # Four-point lines on four-letter coordinate sets
 
+For any finite set of $n$ real points in any dimension with at most four values on each coordinate, the number $L$ of four-point lines satisfies $n+2L\le n^{47/34}$. The proof uses an exact integer interval certificate. A construction inside the integer cube gives the optimal exponent $\alpha$ in the interval $29/21<\alpha\le47/34$, of width $1/714$. [Upper bound and replay instructions](E101EntropyTight.md) · [Matching variational formula and explicit lower examples](Capacity.md)
+
+The following analytic proof gives $108/73$ without a numerical subdivision.
+
 For a nonempty finite set $P$ in a real coordinate space, assume that each coordinate takes at most four values on $P$. Write $N=|P|$ and let $L_4(P)$ be its number of distinct lines containing four points of $P$. Then
 
 $$
