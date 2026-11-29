@@ -22,6 +22,8 @@ To replay the Lean results, build the sibling BinaryIndexAlternatives module and
 4. [EleventhOrdinaryBounds.lean](EleventhOrdinaryBounds.lean)
 5. [TwelfthOrdinaryBounds.lean](TwelfthOrdinaryBounds.lean)
 6. [TwelfthOrdinaryChoices.lean](TwelfthOrdinaryChoices.lean) and [FourteenOrdinaryPrimes.lean](FourteenOrdinaryPrimes.lean)
+7. [ThirteenthPrimeIntervals.lean](ThirteenthPrimeIntervals.lean) and [OrdinaryValuationRemainder.lean](OrdinaryValuationRemainder.lean)
+8. [ThirteenthOrdinaryPrime.lean](ThirteenthOrdinaryPrime.lean)
 
 ## Which primes can occur in position twelve?
 
@@ -39,6 +41,16 @@ Suppose $a\ge80$ and both repeated odd prime exponents are even, in addition to 
 Write $X$ for the ordinary primes outside the ten-prime core. The core contributes 36 to the valuation at 2 of $\sigma^*(n)$, and the two repeated prime powers each contribute 1. Since $v_2(2n)=a+1$, it follows that $a=37+\sum_{p\in X}v_2(p+1)$. If $X=\{q,r\}$, the proven bounds give $v_2(q+1)\le17$, $v_2(r+1)\le25$, and hence $a\le79$.
 
 The size of $X$ is even. To see this, cancel one factor of 3 from each side of the integer component balance. Both remaining core products are 2 modulo 3. Every $p\in X$ is 1 modulo 3. The right side is nonzero modulo 3, so the shifted binary component and both shifted repeated components on the left are nonzero as well. Their unshifted prime powers are therefore all 1 modulo 3. Reduction of the balance now gives $2^{|X|}\equiv1\pmod3$. This parity step holds even without the lower bound on $a$ or the even-exponent assumptions.
+
+The ordinary primes beyond $q,r$ account for at least $a-73$ powers of 2 in their shifts. Indeed $v_2(q+1)\le17$, and whenever an exterior ordinary $r\le40000000$ has $2^{20}\mid r+1$, the cofactor $(r+1)/2^{20}$ belongs to $[1,38]$. In each case a proper divisor rules out primality of $r$ or supplies an already unavailable ordinary target. Thus $v_2(r+1)\le19$. The same argument gives the fourteen-prime conclusion already at $a\ge74$. [Valuation remainder](OrdinaryValuationRemainder.lean)
+
+## The thirteenth ordinary prime
+
+In both original branches the thirteenth ordinary prime is at most **26100000000**. The theorem uses $25000\le y\le40000001$, the same two alternatives for $z$ as the twelfth-prime theorem, and $a\ge48$. It selects the three least exterior ordinary primes in order and proves the bound for each. [End-to-end theorem](ThirteenthOrdinaryPrime.lean)
+
+Let $G=68719476736/34360432957$ and $A=G(1+1/q)(1+1/r)$. Unitary perfection gives $A<2$ since the binary component also has abundance greater than one. The arithmetic certificate strengthens this to $A\le2(1-3/10^9)$. Each allowed $q$ and odd part of $r+1$ is an affine function of $y$ or a constant. For each row and dyadic exponent, $A$ decreases or stays constant with $y$. Two integer endpoints cover the range where $A\ge2$ and the range where the desired inequality already holds or a prime exceeds its allowed size. In the intervening short interval the certificate checks order, residues modulo 3 and eleven small divisors. The kernel checks every endpoint and every intervening integer. [Integer interval certificates and transfer theorem](ThirteenthPrimeIntervals.lean)
+
+Even after including the binary component and both repeated components, the remaining ordinary primes have reciprocal sum strictly greater than $10^{-9}$. If all of them exceeded $B$, at most five ordinary paths could extend from the twelve specified primes, contributing at most $10/B$. For each of the six terminal odd parts $1,y,z,y^2,yz,z^2$ the possible exponents of 2 have fixed parity. A geometric sum bounds that group's contribution by $8/(3B)$. For all other odd parts the total is at most $4s^3/(1-s)$ with $s=1/y+1/z\le2/25000$, which is below $3/10^{12}$. Thus the remaining reciprocal sum is at most $26/B+3/10^{12}$. This is strictly less than $10^{-9}$ at $B=26100000000$. [Path and abundance estimates](ThirteenthOrdinaryPrime.lean)
 
 ## The short calculation
 
