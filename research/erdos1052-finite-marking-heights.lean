@@ -1,11 +1,22 @@
+import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R3_H3_R1
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H3_R2
 import Mathlib
 
 
 /-!
+
+All squarefree divisors of m and all divisors p^a q^b with distinct primes and
+a,b positive belong to one family of at most 31 eligible cyclotomic indices.
+The intersection for each unordered pair consists of pq. The prime-power
+exponents thus obey a single bound summed over all pairs. The variable-base
+cyclotomic estimates use the normalized expansion and endpoint estimates of
+@sobrien032 (0ecd33a93f). Their reduction #75363 also treats a general binary
+exponent. For the fixed exponent studied here, a block without a rare marked
+prime has ternary weight at least 53, which supplies the counting bound.
 For an odd m passing every finite marking test at that index in the exponent-764 branch,
-m has at most 29 prime factors with multiplicity and at most four distinct prime factors.
+m has at most 27 prime factors with multiplicity and at most four distinct prime factors.
+With exactly three distinct primes the total multiplicity is at most 14. With four it is at most 9.
 Each exponent is at most 27, or 18 for a prime that is 1 modulo 3. Both conclusions
 also apply to an actual unitary perfect number with binary valuation 8m, for which 3 is
 the only repeated odd prime and has exponent 764. The proof inventories all primes with
@@ -2877,3 +2888,957 @@ theorem marking_limits {T : (ℕ→ℕ)→ℕ→ℕ→ℕ→ℕ}
 end SquareIndex
 #print axioms SquareIndex.unitary_limits
 #print axioms SquareIndex.marking_limits
+
+
+/- The normalized squarefree cyclotomic estimates, Mersenne endpoint and
+pure-component contradiction are adapted from @sobrien032 (0ecd33a93f).
+The fixed base 256 needs a tighter upper ratio on the positive side.
+Its consecutive Mersenne exponent 9 is composite, so absence of a flat
+squarefree block follows without the odd-exponent assumption in that source. -/
+namespace VariableWindow
+open Finset Polynomial ArithmeticFunction
+open scoped ArithmeticFunction.Moebius
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (master_gen one_add_le_B two_pow_of_no_odd_prime)
+private theorem quadruple_tail (L : Finset ℕ) (a : ℕ) (ha : 4 ≤ a)
+    (minimum : ∀ q ∈ L, a ≤ q) (gap : ∀ q ∈ L, ∀ s ∈ L, q < s → 4*q+3 ≤ s) :
+    (∏ q ∈ L, ((q:ℚ)+1)/((q:ℚ)-1)) ≤ ((a:ℚ)+1)/((a:ℚ)-2) := by
+  induction L using Finset.strongInductionOn generalizing a with
+  | _ L ih =>
+    have ha' : (4:ℚ) ≤ a := by exact_mod_cast ha
+    rcases L.eq_empty_or_nonempty with rfl | hn
+    · simp only [prod_empty,le_div_iff₀ (by linarith : (0:ℚ) < a-2)]
+      linarith
+    let m := L.min' hn
+    have hm := L.min'_mem hn
+    have ham := minimum m hm
+    have hm' : (a:ℚ) ≤ m := by exact_mod_cast ham
+    have big : 4 ≤ 4*m+3 := by omega
+    have tail := ih (L.erase m) (Finset.erase_ssubset hm) (4*m+3) big
+      (fun q h => gap m hm q (mem_of_mem_erase h)
+        (lt_of_le_of_ne (L.min'_le _ (mem_of_mem_erase h)) (ne_of_mem_erase h).symm))
+      (fun q hq s hs => gap q (mem_of_mem_erase hq) s (mem_of_mem_erase hs))
+    rw [←Finset.mul_prod_erase L _ hm]
+    have positive : (0:ℚ) ≤ ((m:ℚ)+1)/(m-1) := div_nonneg (by linarith) (by linarith)
+    calc
+      _ ≤ ((m:ℚ)+1)/(m-1) * ((((4*m+3:ℕ):ℚ)+1)/(((4*m+3:ℕ):ℚ)-2)) :=
+        mul_le_mul_of_nonneg_left tail positive
+      _ ≤ ((m:ℚ)+1)/(m-2) := by
+        push_cast
+        rw [div_mul_div_comm, div_le_div_iff₀ (mul_pos (by linarith) (by linarith)) (by linarith)]
+        nlinarith [sq_nonneg (m:ℚ)]
+      _ ≤ ((a:ℚ)+1)/(a-2) := by
+        rw [div_le_div_iff₀ (by linarith) (by linarith)]
+        nlinarith
+
+private theorem component_one_factor {r u : ℕ} {S : Finset ℕ}
+    (pr : ∀ p ∈ S,p.Prime) (bal : r*(∏ p ∈ S,(p+1))=2^u*(∏ p ∈ S,p)) {m : ℕ} (hm : m ∈ S) :
+    r*(m+1) ≤ 2^u*m := by
+  have comp : (∏ p ∈ S.erase m,p) ≤ ∏ p ∈ S.erase m,(p+1) :=
+    Finset.prod_le_prod' fun p _ => Nat.le_succ p
+  have pos : 0 < ∏ p ∈ S.erase m,p := Finset.prod_pos fun p h => (pr p (mem_of_mem_erase h)).pos
+  rw [←Finset.mul_prod_erase S (fun p : ℕ => p+1) hm,←Finset.mul_prod_erase S (fun p : ℕ => p) hm] at bal
+  apply Nat.le_of_mul_le_mul_right _ pos
+  calc _ ≤ (r*(m+1))*(∏ p ∈ S.erase m,(p+1)) := Nat.mul_le_mul_left _ comp
+       _ = _ := by simpa only [mul_assoc] using bal
+
+/-- A charge-free isolated component forces a specific odd Mersenne index. -/
+theorem zero_terminal {r u : ℕ} {S : Finset ℕ}
+    (pr : ∀ p ∈ S, p.Prime ∧ 3 < p) (strict : r < 2^u)
+    (bal : r*(∏ p ∈ S,(p+1))=2^u*(∏ p ∈ S,p)) :
+    ∃ k : ℕ, k.Prime ∧ Odd k ∧ 2^k-1 ∈ S ∧
+      2^u ≤ (2^u-r)*2^k ∧ (2^u-r)*2^k ≤ 3*2^u := by
+  classical
+  have p2 (p) (hp : p ∈ S) : p.Prime ∧ p ≠ 2 := ⟨(pr p hp).1,by have := (pr p hp).2; omega⟩
+  have clean : ∀ p : ℕ, p.Prime → p ∣ 2^u → p ∈ ({2} : Finset ℕ) := by
+    intro p pp dv
+    exact mem_singleton.mpr ((Nat.prime_dvd_prime_iff_eq pp Nat.prime_two).mp (pp.dvd_of_dvd_pow dv))
+  have identity : (2^0+1)*r*(∏ p ∈ S,(p+1))=2^(0+1)*(2^u)*(∏ p ∈ S,p) := by
+    calc _ = 2*(r*(∏ p ∈ S,(p+1))) := by ring
+         _ = _ := by rw [bal]; ring
+  obtain ⟨L,sub,leaves,bound⟩ := master_gen p2 clean (by positivity) identity
+    (fun q => ((q:ℚ)+1)/(q-1:ℚ)) (fun p hp => ⟨one_add_le_B (pr p hp).1.two_le,le_rfl⟩)
+    (fun _ _ _ _ _ _ h => (h rfl).elim)
+  have sq : (r:ℚ) < (2:ℚ)^u := by exact_mod_cast strict
+  have scaled : (2:ℚ)^u ≤ r*(∏ q ∈ L,((q:ℚ)+1)/(q-1:ℚ)) := by
+    norm_num only [pow_zero,div_one,one_add_one_eq_two,Nat.cast_pow,Nat.cast_ofNat] at bound
+    field_simp at bound
+    linarith
+  have hn : L.Nonempty := by
+    by_contra empty
+    have eq := Finset.not_nonempty_iff_eq_empty.mp empty
+    simp [eq] at scaled
+    linarith
+  have shape (q) (hq : q ∈ L) : ∃ k : ℕ, k.Prime ∧ Odd k ∧ q+1=2^k := by
+    obtain ⟨k,hk⟩ := two_pow_of_no_odd_prime (M:=q+1) (by
+      intro c pc c2 dv
+      exact c2 (mem_singleton.mp (leaves q hq c pc c2 dv)))
+    have eq : 2^k-1=q := by omega
+    have kp : k.Prime := Nat.Prime.of_mersenne (by simpa only [mersenne,eq] using (pr q (sub hq)).1)
+    refine ⟨k,kp,kp.odd_of_ne_two ?_,hk⟩
+    rintro rfl
+    have := (pr q (sub hq)).2
+    norm_num at hk
+    omega
+  let m := L.min' hn
+  have hm : m ∈ L := L.min'_mem hn
+  have m4 : 4 ≤ m := (pr _ (sub hm)).2
+  obtain ⟨k,kp,ko,mk⟩ := shape m hm
+  have spread (q) (hq : q ∈ L) (s) (hs : s ∈ L) (lt : q < s) : 4*q+3 ≤ s := by
+    obtain ⟨j,_,oj,ej⟩ := shape q hq
+    obtain ⟨k,_,ok,ek⟩ := shape s hs
+    have jk : j < k := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp (by omega)
+    have skip : j+2 ≤ k := by obtain ⟨b,hb⟩ := oj; obtain ⟨c,hc⟩ := ok; omega
+    have power := Nat.pow_le_pow_right (by decide : 0 < 2) skip
+    rw [pow_add] at power
+    norm_num at power
+    omega
+  have tail := quadruple_tail L m m4 (fun q hq => L.min'_le _ hq) spread
+  have one := component_one_factor (fun p h => (pr p h).1) bal (sub hm)
+  have total := scaled.trans (mul_le_mul_of_nonneg_left tail (Nat.cast_nonneg r))
+  have m4q : 4 ≤ (m:ℚ) := by exact_mod_cast m4
+  rw [←mul_div_assoc,le_div_iff₀ (by linarith)] at total
+  have weak : 2^u*(m-2) ≤ r*(m+1) := by
+    exact_mod_cast (by simpa only [Nat.cast_sub (by omega : 2 ≤ m),Nat.cast_ofNat] using total :
+      (2:ℚ)^u*((m-2:ℕ):ℚ) ≤ r*(m+1))
+  have rep := Nat.sub_add_cancel strict.le
+  have cutoff := Nat.sub_add_cancel (show 2 ≤ m by omega)
+  have placed : 2^k-1 = m := by omega
+  refine ⟨k,kp,ko,(by rw [placed]; exact sub hm),?_,?_⟩
+  · rw [←mk]
+    nlinarith only [one,rep,congrArg (fun z : ℕ => z*(m+1)) rep]
+  · rw [←mk]
+    nlinarith only [weak,rep,congrArg (fun z : ℕ => z*(m+1)) rep,congrArg (fun z : ℕ => 2^u*z) cutoff]
+
+private theorem nat_abs_prod (S : Finset ℕ) (f : ℕ → ℤ) :
+    (∏d∈S,f d).natAbs=∏d∈S,(f d).natAbs := by
+  induction S using Finset.induction_on with
+  | empty => simp
+  | @insert a S old ih => rw [Finset.prod_insert old,Finset.prod_insert old,Int.natAbs_mul,ih]
+
+/-- Möbius inversion after division by the leading monomial. -/
+theorem normalized_cyclotomic {B s : ℕ} (b8 : 8≤B) (os : Odd s) :
+    (((cyclotomic s ℤ).eval (-(B:ℤ))).natAbs : ℚ)/(B:ℚ)^s.totient =
+      ∏ i ∈ s.divisors,(1+1/(B:ℚ)^i)^(μ (s/i)) := by
+  let f := fun d : ℕ => (((cyclotomic d ℤ).eval (-(B:ℤ))).natAbs : ℚ)/(B:ℚ)^d.totient
+  let g := fun d : ℕ => 1+1/(B:ℚ)^d
+  have bp : 0<(B:ℚ) := by exact_mod_cast (by omega : 0<B)
+  have pos {d : ℕ} (hd : 0<d) : (cyclotomic d ℤ).eval (-(B:ℤ))≠0 := by
+    by_cases big : 2<d
+    · exact (cyclotomic_pos big (-(B:ℤ))).ne'
+    interval_cases d <;> norm_num [cyclotomic_one,cyclotomic_two] <;> omega
+  have nf (d : ℕ) (hd : 0<d) : f d ≠ 0 := by
+    exact div_ne_zero (Nat.cast_ne_zero.mpr (Int.natAbs_ne_zero.mpr (pos hd))) (pow_ne_zero _ bp.ne')
+  have ng (d : ℕ) (_ : 0<d) : g d≠0 := by dsimp [g]; positivity
+  have fac (d : ℕ) (hd : 0<d) (od : Odd d) : (∏i∈d.divisors,f i)=g d := by
+    have val := congrArg (Polynomial.eval (-(B:ℤ))) (prod_cyclotomic_eq_X_pow_sub_one hd ℤ)
+    simp only [eval_prod,eval_sub,eval_pow,eval_X,eval_one,od.neg_pow] at val
+    have abs : (∏i∈d.divisors,((cyclotomic i ℤ).eval (-(B:ℤ))).natAbs)=B^d+1 := by
+      rw [←nat_abs_prod,val,show -(B:ℤ)^d-1 = -((B:ℤ)^d+1) by ring,Int.natAbs_neg]
+      exact_mod_cast (Int.natAbs_natCast (B^d+1))
+    dsimp only [f,g]
+    rw [Finset.prod_div_distrib,←Nat.cast_prod,abs,Finset.prod_pow_eq_pow_sum,Nat.sum_totient]
+    push_cast
+    field_simp
+  have inv := (prod_eq_iff_prod_pow_moebius_eq_on_of_nonzero (R:=ℚ) (s:={d : ℕ | Odd d})
+    (fun _ _ hd ho => ho.of_dvd_nat hd) nf ng).mp fac s os.pos os
+  rw [Nat.prod_divisorsAntidiagonal' (fun a b => g b^(μ a))] at inv
+  exact inv.symm
+
+/-- The aggregate omitted factors are controlled by the first remaining power B³. -/
+private theorem product_tail (B : ℕ) (b8 : 8≤B) (E : Finset ℕ) (large : ∀ d∈E,3≤d) :
+    (∏d∈E,(1+1/(B:ℚ)^d)) ≤ (((B:ℚ)^3+1)/((B:ℚ)^3-2)) := by
+  classical
+  let V := E.image (fun d => B^d)
+  have inj := Nat.pow_right_injective (by omega : 2≤B)
+  have low {d : ℕ} (dh : d∈E) := Nat.pow_le_pow_right (by omega : 0<B) (large d dh)
+  have min (q : ℕ) (h : q∈V) : B^3≤q := by
+    obtain ⟨d,dh,rfl⟩ := Finset.mem_image.mp h
+    exact low dh
+  have bp3 : 4≤B^3 := by nlinarith only [b8,Nat.mul_le_mul b8 b8,Nat.mul_le_mul (Nat.mul_le_mul b8 b8) b8]
+  have gap (q : ℕ) (hq : q∈V) (r : ℕ) (hr : r∈V) (qr : q<r) : 4*q+3≤r := by
+    obtain ⟨d,dh,rfl⟩ := Finset.mem_image.mp hq
+    obtain ⟨e,eh,rfl⟩ := Finset.mem_image.mp hr
+    have de : d<e := (Nat.pow_lt_pow_iff_right (by omega : 1<B)).mp qr
+    have h := Nat.pow_le_pow_right (by omega : 0<B) (show d+1≤e by omega)
+    rw [pow_succ] at h
+    have hq : 4≤B^d := bp3.trans (low dh)
+    nlinarith only [Nat.mul_le_mul_right (B^d) b8,h,hq]
+  have cut := quadruple_tail V (B^3) bp3 min gap
+  rw [Finset.prod_image (fun _ _ _ _ eq => inj eq)] at cut
+  push_cast at cut
+  apply le_trans _ cut
+  apply Finset.prod_le_prod (fun d _ => by positivity)
+  intro d dh
+  have en : 4≤(B:ℚ)^d := by exact_mod_cast bp3.trans (low dh)
+  rw [le_div_iff₀ (by linarith)]
+  field_simp
+  nlinarith
+
+private theorem tail_numerics {b : ℚ} (hb : 8≤b) :
+    1-1/b < (b/(b+1))*((b^3-2)/(b^3+1)) ∧
+    (b/(b+1))*((b^3+1)/(b^3-2)) < 1-3/(4*b) ∧
+    1 < ((b+1)/b)*((b^3-2)/(b^3+1)) ∧
+    ((b+1)/b)*((b^3+1)/(b^3-2)) < 5/4 := by
+  obtain ⟨v,hv,rfl⟩ : ∃ v : ℚ, 0≤v ∧ b=v+8 := ⟨b-8,by linarith,by ring⟩
+  have bp : 0<v+8 := by positivity
+  have hi : 0<(v+8)^3-2 := by
+    ring_nf
+    positivity
+  refine ⟨?_,?_,?_,?_⟩ <;> field_simp <;> rw [←sub_pos] <;> ring_nf <;> positivity
+
+/-- Every squarefree odd cyclotomic block at B≥8 lies just to one side of
+its leading monomial, in two disjoint explicit intervals. -/
+theorem squarefree_range {B s : ℕ} (b8 : 8≤B) (large : 256≤B) (odd : Odd s) (sq : Squarefree s) :
+    let X:=((cyclotomic s ℤ).eval (-(B:ℤ))).natAbs
+    let M:=B^s.totient
+    (μ s=1 ∧ M<X ∧ 100000*X<100391*M) ∨ (μ s= -1 ∧ B*M<B*X+M ∧ 4*B*X+3*M<4*B*M) := by
+  classical
+  intro X M
+  let b := (B:ℚ)
+  let G := fun d : ℕ => 1+1/b^d
+  let E := s.divisors.erase 1
+  let H := (b^3+1)/(b^3-2)
+  have bp : (8:ℚ)≤b := by dsimp [b]; exact_mod_cast b8
+  have pos : 0<b := by linarith
+  have hpos : 0<H := by
+    apply div_pos (by positivity)
+    nlinarith only [bp,show 0≤(b-8)^3 by positivity,show 0≤(b-8)^2 by positivity]
+  have gge (d : ℕ) : 1≤G d := le_add_of_nonneg_right (by positivity : (0:ℚ)≤1/b^d)
+  have gpo (d : ℕ) : 0<G d := zero_lt_one.trans_le (gge d)
+  have all (d : ℕ) (hd : d∈E) : 3≤d := by
+    obtain ⟨ne,mem⟩ := mem_erase.mp hd
+    have od := odd.of_dvd_nat (Nat.dvd_of_mem_divisors mem)
+    obtain ⟨t,e⟩ := od
+    omega
+  have above : (∏d∈E,G d)≤H := product_tail B b8 E all
+  have lower : H⁻¹≤(∏d∈E,G d)⁻¹ := (inv_le_inv₀ hpos (Finset.prod_pos (fun d _ => gpo d))).mpr above
+  have squeeze (d : ℕ) : (G d)⁻¹ ≤ (G d)^(μ (s/d)) ∧ (G d)^(μ (s/d))≤G d := by
+    have gg := gge d
+    have below : (G d)⁻¹ ≤ 1 := (inv_le_one₀ (gpo d)).mpr gg
+    by_cases nz : μ (s/d)=0
+    · rw [nz,zpow_zero]; exact ⟨below,gg⟩
+    rcases (moebius_ne_zero_iff_eq_or.mp nz) with e|e
+    · rw [e,zpow_one]; exact ⟨below.trans gg,le_rfl⟩
+    · rw [e,zpow_neg_one]; exact ⟨le_rfl,below.trans gg⟩
+  let V := ∏d∈E,(G d)^(μ (s/d))
+  have bounds : H⁻¹≤V ∧ V≤H := by
+    constructor
+    · apply lower.trans
+      rw [←Finset.prod_inv_distrib]
+      exact Finset.prod_le_prod (fun d _ => (inv_pos.mpr (gpo d)).le) (fun d _ => (squeeze d).1)
+    · exact (Finset.prod_le_prod (fun d _ => (zpow_pos (gpo d) _).le) (fun d _ => (squeeze d).2)).trans above
+  have expression : (X:ℚ)/(M:ℚ)=(1+1/b)^(μ s)*V := by
+    have t := normalized_cyclotomic b8 odd
+    rw [←Finset.mul_prod_erase s.divisors _ (Nat.one_mem_divisors.mpr odd.pos.ne')] at t
+    change (X:ℚ)/b^s.totient = (1+1/b^1)^(μ (s/1))*V at t
+    simpa only [M,Nat.cast_pow,pow_one,Nat.div_one] using t
+  have bn := tail_numerics bp
+  have invH : H⁻¹=(b^3-2)/(b^3+1) := inv_div _ _
+  have pos1 : 0 < 1+1/b := by positivity
+  have lo := mul_le_mul_of_nonneg_left bounds.1 (zpow_pos pos1 (μ s)).le
+  have hi := mul_le_mul_of_nonneg_left bounds.2 (zpow_pos pos1 (μ s)).le
+  rw [←expression,invH] at lo
+  rw [←expression] at hi
+  have mpos : (0:ℚ)<M := by dsimp [M]; positivity
+  have z := moebius_ne_zero_iff_eq_or.mp (moebius_ne_zero_iff_squarefree.mpr sq)
+  rcases z with z|z
+  · rw [z,zpow_one,show 1+1/b=(b+1)/b by field_simp] at lo hi
+    have l := (lt_div_iff₀ mpos).mp (bn.2.2.1.trans_le lo)
+    have num : ((b+1)/b)*((b^3+1)/(b^3-2)) < 100391/100000 := by
+      have hb : (256:ℚ)≤b := by dsimp [b]; exact_mod_cast large
+      obtain ⟨v,hv,hb'⟩ : ∃v:ℚ,0≤v ∧ b=v+256 := ⟨b-256,by linarith,by ring⟩
+      rw [hb']
+      have h₀ : 0<v+256 := by positivity
+      have h₁ : 0<(v+256)^3-2 := by ring_nf; positivity
+      field_simp
+      rw [←sub_pos]
+      ring_nf
+      positivity
+    have h := (div_lt_iff₀ mpos).mp (hi.trans_lt num)
+    exact Or.inl ⟨z,by exact_mod_cast (show (M:ℚ)<X by linarith),by exact_mod_cast (show (100000:ℚ)*X<100391*M by linarith)⟩
+  · rw [z,zpow_neg_one,show (1+1/b)⁻¹=b/(b+1) by field_simp] at lo hi
+    have l := (lt_div_iff₀ mpos).mp (bn.1.trans_le lo)
+    have h := (div_lt_iff₀ mpos).mp (hi.trans_lt bn.2.1)
+    field_simp at l h
+    have nl : b*M<b*X+M := by linarith
+    have nh : 4*b*X+3*M<4*b*M := by linarith
+    dsimp only [b] at nl nh
+    exact Or.inr ⟨z,by exact_mod_cast nl,by exact_mod_cast nh⟩
+
+
+end VariableWindow
+#print axioms VariableWindow.squarefree_range
+
+/- A uniform price for selected cyclotomic divisors. -/
+namespace PricedDivisors
+open FixedThreeForest Finset Polynomial FiniteEight
+open ArithmeticFunction
+open scoped ArithmeticFunction.Moebius
+abbrev marks := SquareIndex.marks
+abbrev tail := SquareIndex.tail
+abbrev step := SquareIndex.step
+noncomputable abbrev block := SquareIndex.block
+private theorem gap {c : ℕ} (lo : 0<c) (hi : c≤52) :
+    256*3^c≤255*2^(Nat.log2 (3^c)+1) ∧
+    100391*tail*step^c*(2:ℚ)^(Nat.log2 (3^c))<100000*3^c := by
+  have cert : ∀ (i : Fin 53), 0 < i.val → 256*3^i.val≤255*2^(Nat.log2 (3^i.val)+1) ∧
+      100391*tail*step^i.val*(2:ℚ)^(Nat.log2 (3^i.val))<100000*3^i.val := by decide +kernel
+  exact cert ⟨c,by omega⟩ lo
+
+private theorem closed {W} (h : Rules W) {x : ℕ} (xp : 0<x)
+    (simple : ∀p,p.Prime → 5≤p → W p x≤1) :
+    ∃P:Finset ℕ, (∀p∈P,p.Prime ∧ 5≤p ∧ 1≤W p x) ∧
+      x*(∏p∈P,(p+1))=(2^(W 2 x)*3^(W 3 x))*(∏p∈P,p) := by
+  obtain ⟨L,pr,cnt,bal⟩:=occurrence_list h x xp
+  have nd : L.Nodup := List.nodup_iff_count_le_one.mpr (fun p=>by
+    by_cases hp : p∈L
+    · obtain ⟨pp,lb⟩:=pr p hp
+      rw [cnt p pp lb]; exact simple p pp lb
+    · simp [List.count_eq_zero_of_not_mem hp])
+  refine ⟨L.toFinset,?_,?_⟩
+  · intro p hp
+    have mem:=List.mem_toFinset.mp hp
+    obtain ⟨pp,lb⟩:=pr p mem
+    exact ⟨pp,lb,(cnt p pp lb) ▸ List.count_pos_iff.mpr mem⟩
+  · rw [List.prod_toFinset _ nd,List.prod_toFinset _ nd]
+    simpa using bal
+
+theorem price_of_window {W} (h : Rules W) {G K u : ℕ} (u8 : 8≤u)
+    (rng : (2^K<G ∧ 100000*G<100391*2^K) ∨
+      (¬(u+1).Prime ∧ 2^u*2^K<2^u*G+2^K ∧ 4*2^u*G+3*2^K<4*2^u*2^K))
+    (simple : ∀p,p.Prime → 5≤p → W p G≤1) :
+    53≤W 3 G+52*(∑p∈marks,W p G) := by
+  let M:=2^K
+  let B:=2^u
+  have big : 256≤B := Nat.pow_le_pow_right (by decide : 0<2) u8
+  have mp : 0<M := Nat.two_pow_pos K
+  change (M<G ∧ 100000*G<100391*M) ∨ (¬(u+1).Prime ∧ B*M<B*G+M ∧ 4*B*G+3*M<4*B*M) at rng
+  have near : 255*M<256*G ∧ 100000*G<100391*M := by
+    rcases rng with h|⟨_,l,r⟩
+    · omega
+    · have lt : G<M := by
+        by_contra! rev
+        have v:=Nat.mul_le_mul_left (4*B) rev
+        omega
+      have eq := Nat.sub_add_cancel lt.le
+      have den : B*(M-G)<M := by nlinarith only [congrArg (fun x:ℕ=>B*x) eq,l]
+      have step := Nat.mul_le_mul_right (M-G) big
+      omega
+  have gp : 0<G := by omega
+  obtain ⟨P,pr,bal⟩:=closed h gp simple
+  have zero : 0<W 3 G := by
+    by_contra! no
+    have pb : G*(∏p∈P,(p+1))=2^(W 2 G)*(∏p∈P,p) := by simpa [show W 3 G=0 by omega] using bal
+    have props := fun p hp=>And.intro (pr p hp).1 (show 3<p by have :=(pr p hp).2.1; omega)
+    rcases rng with hi|⟨nc,lo,up⟩
+    · exact SquareIndexRange.pure_contradiction (k:=8) (m:=K) (by decide) (by decide)
+        (Or.inl ⟨hi.1,by omega⟩) props pb
+    · exact SquareIndexRange.pure_contradiction (k:=u) (m:=K) nc (by omega) (Or.inr ⟨lo,up⟩) props pb
+  by_cases hit : ∃p∈P,p∈marks
+  · obtain ⟨p,hp,inside⟩:=hit
+    have sum:=single_le_sum (f:=fun p=>W p G) (fun _ _=>Nat.zero_le _) inside
+    have mark:=(pr p hp).2.2
+    change 53≤W 3 G+52*(∑p∈marks,W p G)
+    omega
+  have far (q : ℕ) (hq : q∈P) (smooth : ChargedSmoothTail.smoothSuccessor q) : 2591≤q := by
+    by_contra! small
+    have qin:=ScarceMillion.small_complete (pr q hq).1 (pr q hq).2.1 (by omega) (fun p hp=>
+      smooth p (Nat.prime_of_mem_primeFactors hp) (Nat.dvd_of_mem_primeFactors hp))
+    have list : ∀q∈ScarceMillion.allSmooth,q<2591 → q∈marks := by decide +kernel
+    exact hit ⟨q,hq,list q qin small⟩
+  have bound : 53≤W 3 G := by
+    by_contra! bad
+    obtain ⟨prior,sep⟩:=gap zero (by omega)
+    let t:=W 2 G
+    let c:=W 3 G
+    let j:=Nat.log2 (3^c)
+    have mass : G≤2^t*3^c := mass_ge h gp
+    have idx : K≤t+j := by
+      by_contra! no
+      have le:=Nat.pow_le_pow_right (by decide : 0<2) (show t+(j+1)≤K by omega)
+      rw [pow_add] at le
+      change 2^t*2^(j+1)≤M at le
+      have a:=Nat.mul_le_mul_left (2^t) prior
+      change 2^t*(256*3^c)≤2^t*(255*2^(j+1)) at a
+      nlinarith only [a,Nat.mul_le_mul_left 255 le,Nat.mul_le_mul_left 256 mass,near.1]
+    have ub:=ChargedSmoothTail.cutoff gp (fun p hp=>⟨(pr p hp).1,(pr p hp).2.1⟩) bal (by decide : 128≤2591) far
+    have up := (div_le_iff₀ (by exact_mod_cast gp : (0:ℚ)<G)).mp ub
+    push_cast at up
+    have weight : ChargedSmoothTail.weight 2591 = step := by norm_num [ChargedSmoothTail.weight,step,SquareIndex.step]
+    rw [weight] at up
+    change (2:ℚ)^t*3^c ≤ tail*step^c*G at up
+    have pp : (0:ℚ)<tail*step^c := by norm_num [tail,step,SquareIndex.tail,SquareIndex.step]
+    have gy : (100000:ℚ)*G<100391*2^t*2^j := by
+      have y:=Nat.pow_le_pow_right (by decide : 0<2) idx
+      rw [pow_add] at y
+      exact_mod_cast (near.2.trans_le (Nat.mul_le_mul_left 100391 y) : 100000*G<100391*(2^t*2^j)) |>.trans_eq (Nat.mul_assoc ..).symm
+    have q := mul_lt_mul_of_pos_left gy pp
+    have rr := mul_lt_mul_of_pos_left sep (by positivity : (0:ℚ)<2^t)
+    nlinarith only [q,rr,mul_le_mul_of_nonneg_left up (by norm_num : (0:ℚ)≤100000)]
+  exact bound.trans (Nat.le_add_right _ _)
+
+theorem eval_price {W} (h : Rules W) {s u : ℕ} (u8 : 8≤u) (odd : Odd s)
+    (sq : Squarefree s) (ok : μ s=1 ∨ ¬(u+1).Prime)
+    (simple : ∀p,p.Prime → 5≤p → W p (((cyclotomic s ℤ).eval (-((2^u:ℕ):ℤ))).natAbs)≤1) :
+    let X:=((cyclotomic s ℤ).eval (-((2^u:ℕ):ℤ))).natAbs
+    53≤W 3 X+52*(∑p∈marks,W p X) := by
+  intro X
+  have big : 256≤2^u := Nat.pow_le_pow_right (by decide : 0<2) u8
+  have R:=VariableWindow.squarefree_range (le_trans (by decide : 8≤256) big) big odd sq
+  change (μ s=1 ∧ (2^u)^s.totient<X ∧ 100000*X<100391*(2^u)^s.totient) ∨
+    (μ s= -1 ∧ 2^u*(2^u)^s.totient<2^u*X+(2^u)^s.totient ∧
+      4*2^u*X+3*(2^u)^s.totient<4*2^u*(2^u)^s.totient) at R
+  simp only [←pow_mul] at R
+  apply price_of_window (K:=u*s.totient) h u8 _ simple
+  rcases R with ⟨_,lo,hi⟩|⟨neg,lo,hi⟩
+  · exact Or.inl ⟨lo,hi⟩
+  · exact Or.inr ⟨ok.resolve_left (by omega),lo,hi⟩
+private theorem seed_marks {W} (h : Rules W) {e : ℕ} (r : e%8=4) :
+    1≤W 3 (3^e+1) ∧ 1≤W 7 (3^e+1) := by
+  have od : Odd (e/4) := Nat.odd_iff.mpr (by omega)
+  have into : 3^4+1∣3^e+1 := by
+    have hd : 4*(e/4)=e := by omega
+    conv_rhs => rw [←hd,pow_mul]
+    simpa only [one_pow] using od.nat_add_dvd_pow_add_pow (3^4) 1
+  have self7 := h.shift 7 7 (by decide) (by decide)
+  have self3 := h.three 3
+  have via (p : ℕ) (div : p∣42) (self : 1≤W p p) : 1≤W p (3^e+1) := by
+    have v := weight_mono h p (by decide : 42≠0) div
+    have q := h.shift p 41 (by decide) (by decide)
+    have r := weight_mono h p (by positivity : 3^e+1≠0) ((by decide : 41∣3^4+1).trans into)
+    change W p 41=W p 42+_ at q
+    omega
+  exact ⟨via 3 (by decide) (by simpa using self3.ge),via 7 (by decide) (by simp at self7; omega)⟩
+
+theorem family_card {W} (h : Rules W) {m : ℕ} (hm : Odd m)
+    (ternary : W 3 (256^m+1)+W 3 (3^764+1)≤764)
+    (simple : ∀p,p.Prime → 5≤p → W p (256^m+1)+W p (3^764+1)≤1)
+    (S : Finset ℕ) (belongs : S⊆m.divisors)
+    (each : ∀d∈S,(∀p,p.Prime → 5≤p → W p (block d)≤1) →
+      53≤W 3 (block d)+52*(∑p∈marks,W p (block d))) : S.card≤31 := by
+  classical
+  let A:=256^m+1
+  let D:=m.divisors
+  let V (x : ℕ):=W 3 x+52*(∑p∈marks,W p x)
+  have mul (x y : ℕ) (hx:x≠0) (hy:y≠0) : V (x*y)=V x+V y := by
+    simp only [V,h.mult _ _ _ hx hy,sum_add_distrib,Nat.mul_add]
+    omega
+  have product : (∏d∈D,block d)=A := SquareIndexRange.block_product 256 hm
+  have ap : A≠0 := by dsimp only [A]; positivity
+  have bp (d : ℕ) (hd : d∈D) : block d≠0 :=
+    Finset.prod_ne_zero_iff.mp (product.symm ▸ ap) d hd
+  have dvd (d : ℕ) (hd : d∈D) : block d∣A := product ▸ dvd_prod_of_mem _ hd
+  have add (T : Finset ℕ) (sub : T⊆D) : V (∏d∈T,block d)=∑d∈T,V (block d) := by
+    induction T using Finset.induction_on with
+    | empty => have v:=mul 1 1 (by decide) (by decide); simp at v ⊢; omega
+    | insert d T off ih =>
+      have inc := fun q (hq:q∈T)=>sub (mem_insert_of_mem hq)
+      rw [prod_insert off,sum_insert off,mul _ _ (bp d (sub (mem_insert_self ..)))
+        (prod_ne_zero_iff.mpr (fun q hq=>bp q (inc q hq))),ih inc]
+  have priced (d : ℕ) (sd : d∈S) : 53≤V (block d) := by
+    exact each d sd (fun p pr lb=>(weight_mono h p ap (dvd d (belongs sd))).trans
+      ((Nat.le_add_right _ _).trans (simple p pr lb)))
+  have sum:=sum_le_sum priced
+  rw [sum_const,smul_eq_mul] at sum
+  have le:=sum_le_sum_of_subset (f:=fun d=>V (block d)) belongs
+  have total:=add D (fun _ i=>i)
+  rw [product] at total
+  have pay : S.card*53≤V A := sum.trans (le.trans_eq total.symm)
+  have threeSeven:=seed_marks h (e:=764) (by decide)
+  have no7 : W 7 A=0 := by have :=simple 7 (by decide) (by decide); dsimp [A]; omega
+  have primes : ∀p∈marks,p.Prime ∧ 5≤p := by decide +kernel
+  have s:=sum_le_sum (s:=marks.erase 7) (f:=fun p=>W p A) (g:=fun _=>1) (fun p hp=>
+    (Nat.le_add_right _ _).trans (simple p (primes p (mem_of_mem_erase hp)).1 (primes p (mem_of_mem_erase hp)).2))
+  have card : (marks.erase 7).card=17 := by decide
+  rw [sum_const,smul_eq_mul,mul_one,card] at s
+  have cap : (∑p∈marks,W p A)≤17 := by
+    rw [←add_sum_erase _ (fun p=>W p A) (by decide : 7∈marks),no7,zero_add]; exact s
+  change S.card*53≤W 3 A+52*(∑p∈marks,W p A) at pay
+  change W 3 A+W 3 (3^764+1)≤764 at ternary
+  omega
+
+end PricedDivisors
+#print axioms PricedDivisors.eval_price
+#print axioms PricedDivisors.family_card
+
+
+/- Cyclotomic substitution at a repeated prime. The polynomial identity uses Mathlib's
+prime expansion theorem. The transport lemmas below were developed in RadicalSubstitution. In particular, radical reduction applies over every commutative ring. -/
+
+namespace PairIndexTransport
+open Polynomial UniqueFactorizationMonoid
+open scoped ArithmeticFunction.Moebius
+
+theorem expand_supported {r v : ℕ} (hv : v≠0)
+    (supported : ∀p:ℕ,p.Prime → p∣v → p∣r) (R : Type*) [CommRing R] :
+    expand R v (cyclotomic r R)=cyclotomic (r*v) R := by
+  induction v using induction_on_primes with
+  | zero => contradiction
+  | one => simp
+  | prime_mul p v pp ih =>
+    have vp : v≠0 := right_ne_zero_of_mul hv
+    have base := ih vp (fun q pq dv=>supported q pq (dv.trans (dvd_mul_left _ _)))
+    have pr := supported p pp (dvd_mul_right _ _)
+    rw [expand_mul,base,cyclotomic_expand_eq_cyclotomic pp (pr.trans (dvd_mul_right _ _))]
+    congr 1
+    ring
+
+theorem expand_radical {d : ℕ} (hd : d≠0) (R : Type*) [CommRing R] :
+    expand R (d / radical d) (cyclotomic (radical d) R)=cyclotomic d R := by
+  have eq : radical d*(d/radical d)=d := Nat.mul_div_cancel' radical_dvd_self
+  have dn : d/radical d≠0 := by intro h; rw [h,mul_zero] at eq; exact hd eq.symm
+  have sup (p : ℕ) (pp:p.Prime) (pv:p∣d/radical d) : p∣radical d := by
+    have source : p∣d := eq ▸ pv.trans (dvd_mul_left _ _)
+    exact Nat.dvd_of_mem_primeFactors (by rw [Nat.primeFactors_radical]; exact pp.mem_primeFactors source hd)
+  exact (expand_supported dn sup R).trans (congrArg (cyclotomic · R) eq)
+
+theorem eval_radical {d : ℕ} (hd : d≠0) {R : Type*} [CommRing R] (x : R) :
+    (cyclotomic d R).eval x = (cyclotomic (radical d) R).eval (x^(d/radical d)) := by
+  rw [←expand_radical hd R,expand_eval]
+
+theorem negative_radical {d : ℕ} (od : Odd d) {R : Type*} [CommRing R] (x : R) :
+    (cyclotomic d R).eval (-x) = (cyclotomic (radical d) R).eval (-(x^(d/radical d))) := by
+  have eq : radical d*(d/radical d)=d := Nat.mul_div_cancel' radical_dvd_self
+  have odd := (Nat.odd_mul.mp (eq ▸ od)).2
+  rw [eval_radical od.pos.ne',odd.neg_pow]
+
+theorem two_prime_index {p q j k : ℕ} (pp:p.Prime) (pq:q.Prime) (ne:p≠q) :
+    radical (p^(j+1)*q^(k+1))=p*q ∧
+    (p^(j+1)*q^(k+1))/(radical (p^(j+1)*q^(k+1)))=p^j*q^k ∧
+    ArithmeticFunction.moebius (p*q)=1 := by
+  let cop := (Nat.coprime_primes pp pq).mpr ne
+  have rad : radical (p^(j+1)*q^(k+1))=p*q := by
+    rw [Nat.radical_eq_prod_primeFactors,Nat.primeFactors_mul (pow_ne_zero _ pp.ne_zero) (pow_ne_zero _ pq.ne_zero),
+      Nat.primeFactors_pow _ (by omega),Nat.primeFactors_pow _ (by omega),pp.primeFactors,pq.primeFactors]
+    simp [ne]
+  have de : p^(j+1)*q^(k+1)=(p*q)*(p^j*q^k) := by rw [pow_succ,pow_succ]; ring
+  refine ⟨rad,?_,?_⟩
+  · rw [rad,de,Nat.mul_div_cancel_left _ (Nat.mul_pos pp.pos pq.pos)]
+  · rw [ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime cop,
+        ArithmeticFunction.moebius_apply_prime pp,ArithmeticFunction.moebius_apply_prime pq]
+    decide
+
+theorem pair_substitution {p q j k : ℕ} (pp:p.Prime) (pq:q.Prime) (ne:p≠q)
+    (op:Odd p) (oq:Odd q) {R : Type*} [CommRing R] (x:R) :
+    (cyclotomic (p^(j+1)*q^(k+1)) R).eval (-x) =
+      (cyclotomic (p*q) R).eval (-(x^(p^j*q^k))) := by
+  obtain ⟨rad,div,_⟩:=two_prime_index (j:=j) (k:=k) pp pq ne
+  rw [negative_radical (op.pow.mul oq.pow) x,div,rad]
+
+end PairIndexTransport
+
+namespace PairIndexBudget
+open FixedThreeForest FiniteEight Finset Polynomial ArithmeticFunction
+open scoped ArithmeticFunction.Moebius
+
+def index (p q : ℕ) (a : ℕ × ℕ) := p ^ (a.1 + 1) * q ^ (a.2 + 1)
+
+theorem index_val {p q : ℕ} (pp : p.Prime) (pq : q.Prime) (ne : p ≠ q)
+    (a : ℕ × ℕ) :
+    (index p q a).factorization p = a.1 + 1 ∧
+      (index p q a).factorization q = a.2 + 1 := by
+  simp [index, Nat.factorization_mul (pow_ne_zero _ pp.ne_zero) (pow_ne_zero _ pq.ne_zero),
+    pp.factorization_pow, pq.factorization_pow, ne, ne.symm]
+
+theorem index_price {W} (h : Rules W) {p q : ℕ} (pp : p.Prime) (pq : q.Prime)
+    (ne : p ≠ q) (op : Odd p) (oq : Odd q) (a : ℕ × ℕ)
+    (simple : ∀ s, s.Prime → 5 ≤ s → W s (SquareIndex.block (index p q a)) ≤ 1) :
+    53 ≤ W 3 (SquareIndex.block (index p q a)) +
+      52 * ∑ s ∈ SquareIndex.marks, W s (SquareIndex.block (index p q a)) := by
+  let v := p ^ a.1 * q ^ a.2
+  have vp : 0 < v := Nat.mul_pos (Nat.pow_pos pp.pos) (Nat.pow_pos pq.pos)
+  have mob := (PairIndexTransport.two_prime_index (j := a.1) (k := a.2) pp pq ne).2.2
+  have sq : Squarefree (p*q) := moebius_ne_zero_iff_squarefree.mp (by rw [mob]; decide)
+  have base : (256:ℤ)^v = ((2 ^ (8*v) : ℕ):ℤ) := by
+    push_cast
+    exact (pow_mul (2:ℤ) 8 v).symm
+  have sub := PairIndexTransport.pair_substitution (j:=a.1) (k:=a.2) pp pq ne op oq (256:ℤ)
+  change (cyclotomic (index p q a) ℤ).eval (-256) =
+    (cyclotomic (p*q) ℤ).eval (-((256:ℤ)^v)) at sub
+  rw [base] at sub
+  have same := congrArg Int.natAbs sub
+  change SquareIndex.block (index p q a) =
+    ((cyclotomic (p*q) ℤ).eval (-((2 ^ (8*v) : ℕ):ℤ))).natAbs at same
+  rw [same] at simple ⊢
+  exact PricedDivisors.eval_price h (by omega : 8 ≤ 8*v) (op.mul oq) sq (Or.inl mob) simple
+
+/-- Each pair of distinct prime divisors contributes a full exponent rectangle.
+Only the index p*q is already among the squarefree divisors. -/
+theorem family_bound {W} (h : Rules W) {m : ℕ} (hm : Odd m)
+    (th : W 3 (256^m+1) + W 3 (3^764+1) ≤ 764)
+    (simple : ∀ p, p.Prime → 5 ≤ p → W p (256^m+1) + W p (3^764+1) ≤ 1)
+    {p q : ℕ} (ip : p ∈ m.primeFactors) (iq : q ∈ m.primeFactors) (ne : p ≠ q) :
+    2^m.primeFactors.card + m.factorization p * m.factorization q ≤ 32 := by
+  classical
+  have pp := Nat.prime_of_mem_primeFactors ip
+  have pq := Nat.prime_of_mem_primeFactors iq
+  have op := hm.of_dvd_nat (Nat.dvd_of_mem_primeFactors ip)
+  have oq := hm.of_dvd_nat (Nat.dvd_of_mem_primeFactors iq)
+  let K := (range (m.factorization p)) ×ˢ (range (m.factorization q))
+  let R := K.image (index p q)
+  let S := m.divisors.filter Squarefree
+  have inj : Function.Injective (index p q) := by
+    intro a b hab
+    obtain ⟨ap,aq⟩ := index_val pp pq ne a
+    obtain ⟨bp,bq⟩ := index_val pp pq ne b
+    rw [hab] at ap aq
+    exact Prod.ext (by omega) (by omega)
+  have rc : R.card = m.factorization p * m.factorization q := by
+    rw [show R = K.image (index p q) from rfl, card_image_of_injective _ inj]
+    simp [K]
+  have sc : S.card = 2^m.primeFactors.card := by
+    have v := congrArg Multiset.card (Nat.divisors_filter_squarefree hm.pos.ne')
+    simpa only [Multiset.card_map,card_val,card_powerset,Nat.factors_eq,
+      List.toFinset_coe,Nat.toFinset_factors] using v
+  have subR : R ⊆ m.divisors := by
+    intro t ht
+    obtain ⟨a,ha,rfl⟩ := mem_image.mp ht
+    obtain ⟨hp,hq⟩ := mem_product.mp ha
+    have dp := (pp.pow_dvd_iff_le_factorization hm.pos.ne').mpr (Nat.succ_le_of_lt (mem_range.mp hp))
+    have dq := (pq.pow_dvd_iff_le_factorization hm.pos.ne').mpr (Nat.succ_le_of_lt (mem_range.mp hq))
+    have cop := (Nat.coprime_primes pp pq).mpr ne
+    exact Nat.mem_divisors.mpr ⟨((cop.pow_left _).pow_right _).mul_dvd_of_dvd_of_dvd dp dq, hm.pos.ne'⟩
+  have inter : S ∩ R ⊆ {p*q} := by
+    intro t ht
+    obtain ⟨hs,hr⟩ := mem_inter.mp ht
+    obtain ⟨a,_,rfl⟩ := mem_image.mp hr
+    have sq : Squarefree (index p q a) := (mem_filter.mp hs).2
+    obtain ⟨ap,aq⟩ := index_val pp pq ne a
+    have ap1 := sq.natFactorization_le_one p
+    have aq1 := sq.natFactorization_le_one q
+    simp [index, show a.1=0 by omega, show a.2=0 by omega]
+  have upper := PricedDivisors.family_card h hm th simple (S ∪ R)
+    (union_subset (filter_subset _ _) subR) (by
+      intro t ht marks
+      rcases mem_union.mp ht with hs | hr
+      · obtain ⟨hd,sq⟩ := mem_filter.mp hs
+        exact SquareIndex.local_price h (hm.of_dvd_nat (Nat.dvd_of_mem_divisors hd)) sq marks
+      · obtain ⟨a,_,rfl⟩ := mem_image.mp hr
+        exact index_price h pp pq ne op oq a marks)
+  have overlap := card_le_card inter
+  rw [card_singleton] at overlap
+  have identity := card_union_add_card_inter S R
+  omega
+
+theorem unitary_bound {n m : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+    (only3 : ∀ p, p.Prime ∧ p≠2 ∧ p^2 ∣ n ↔ p=3) (hm : Odd m)
+    (ha : padicValNat 2 n = 8*m) (he : n.factorization 3 = 764)
+    {p q : ℕ} (ip : p ∈ m.primeFactors) (iq : q ∈ m.primeFactors) (ne : p ≠ q) :
+    2^m.primeFactors.card + m.factorization p * m.factorization q ≤ 32 := by
+  obtain ⟨W,h,th,simple⟩ := unitary_model hn only3 hm ha (by rw [he])
+  rw [he] at th simple
+  exact family_bound h hm th simple ip iq ne
+
+theorem marking_bound {T : (ℕ→ℕ)→ℕ→ℕ→ℕ→ℕ}
+    (rules : ∀ g b c, T g b c 2=b ∧ T g b c 3=c ∧
+      (∀ x y : ℕ, x≠0 → y≠0 → T g b c (x*y)=T g b c x+T g b c y) ∧
+      (∀ p : ℕ, p.Prime → 3<p → T g b c p=g p+T g b c (p+1)))
+    {m : ℕ} (hm : Odd m)
+    (fits : ∀ (g : ℕ→ℕ) (B c : ℕ), (∀ p, B<p → g p=0) →
+      T g 0 c ((256^m+1)*(1+3^764)) ≤ 764*c + ∑ p ∈ Finset.range (B+1), g p)
+    {p q : ℕ} (ip : p ∈ m.primeFactors) (iq : q ∈ m.primeFactors) (ne : p ≠ q) :
+    2^m.primeFactors.card + m.factorization p * m.factorization q ≤ 32 := by
+  obtain ⟨W,h,th,simple⟩ := marking_model rules hm (by decide : 764%8=4) fits
+  exact family_bound h hm th simple ip iq ne
+
+end PairIndexBudget
+#print axioms PairIndexBudget.family_bound
+#print axioms PairIndexBudget.unitary_bound
+#print axioms PairIndexBudget.marking_bound
+
+
+/- A joint bound for all two-prime cyclotomic rectangles in the exponent-764
+branch. Distinct ordered choices p < q have disjoint rectangles, and at most
+one member of each rectangle is squarefree. This uses the squarefree block
+estimates and their credited sources from `SquareIndex` and `PairIndexBudget`. -/
+
+namespace AllPairIndexBudget
+open FixedThreeForest FiniteEight Finset PairIndexBudget
+
+def pairs (m : ℕ) := ((m.primeFactors) ×ˢ (m.primeFactors)).filter (fun a => a.1 < a.2)
+
+private theorem pair_mem {m : ℕ} {a : ℕ × ℕ} :
+    a ∈ pairs m ↔ a.1 ∈ m.primeFactors ∧ a.2 ∈ m.primeFactors ∧ a.1 < a.2 := by
+  simp [pairs, and_assoc]
+
+private def rectangle (m : ℕ) (a : ℕ × ℕ) :=
+  ((range (m.factorization a.1)) ×ˢ (range (m.factorization a.2))).image (index a.1 a.2)
+
+private theorem prime_data {m : ℕ} {a : ℕ × ℕ} (ha : a ∈ pairs m) :
+    a.1.Prime ∧ a.2.Prime ∧ a.1 ≠ a.2 := by
+  obtain ⟨hp,hq,lt⟩ := pair_mem.mp ha
+  exact ⟨Nat.prime_of_mem_primeFactors hp,Nat.prime_of_mem_primeFactors hq,lt.ne⟩
+
+private theorem rectangle_card {m : ℕ} {a : ℕ × ℕ} (pair : a ∈ pairs m) :
+    (rectangle m a).card = m.factorization a.1 * m.factorization a.2 := by
+  obtain ⟨pp,pq,ne⟩ := prime_data pair
+  have inj : Function.Injective (index a.1 a.2) := by
+    intro x y h
+    obtain ⟨xp,xq⟩ := index_val pp pq ne x
+    obtain ⟨yp,yq⟩ := index_val pp pq ne y
+    rw [h] at xp xq
+    exact Prod.ext (by omega) (by omega)
+  simp [rectangle,card_image_of_injective _ inj]
+
+private theorem rectangle_subset {m : ℕ} (hm : m ≠ 0) {a : ℕ × ℕ} (pair : a ∈ pairs m) :
+    rectangle m a ⊆ m.divisors := by
+  obtain ⟨pp,pq,ne⟩ := prime_data pair
+  intro t ht
+  obtain ⟨v,hv,rfl⟩ := mem_image.mp ht
+  obtain ⟨hp,hq⟩ := mem_product.mp hv
+  have dp := (pp.pow_dvd_iff_le_factorization hm).mpr (Nat.succ_le_of_lt (mem_range.mp hp))
+  have dq := (pq.pow_dvd_iff_le_factorization hm).mpr (Nat.succ_le_of_lt (mem_range.mp hq))
+  have cop := (Nat.coprime_primes pp pq).mpr ne
+  exact Nat.mem_divisors.mpr ⟨((cop.pow_left _).pow_right _).mul_dvd_of_dvd_of_dvd dp dq, hm⟩
+
+private theorem root_eq {m t : ℕ} {a : ℕ × ℕ} (pair : a ∈ pairs m)
+    (ht : t ∈ rectangle m a) : UniqueFactorizationMonoid.radical t = a.1*a.2 := by
+  obtain ⟨v,_,rfl⟩ := mem_image.mp ht
+  obtain ⟨pp,pq,ne⟩ := prime_data pair
+  exact (PairIndexTransport.two_prime_index (j := v.1) (k := v.2) pp pq ne).1
+
+private theorem same_pair {m t : ℕ} {a b : ℕ × ℕ} (ha : a ∈ pairs m) (hb : b ∈ pairs m)
+    (hta : t ∈ rectangle m a) (htb : t ∈ rectangle m b) : a=b := by
+  have eq := (root_eq ha hta).symm.trans (root_eq hb htb)
+  obtain ⟨ap,aq,_⟩ := prime_data ha
+  obtain ⟨bp,bq,_⟩ := prime_data hb
+  have first (r : ℕ) (pr : r.Prime) (dv : r ∣ a.1*a.2) : r=b.1 ∨ r=b.2 := by
+    rw [eq] at dv
+    rcases pr.dvd_mul.mp dv with d|d
+    · exact Or.inl ((Nat.prime_dvd_prime_iff_eq pr bp).mp d)
+    · exact Or.inr ((Nat.prime_dvd_prime_iff_eq pr bq).mp d)
+  have aa := first a.1 ap (dvd_mul_right _ _)
+  have bb := first a.2 aq (dvd_mul_left _ _)
+  have al := (pair_mem.mp ha).2.2
+  have bl := (pair_mem.mp hb).2.2
+  exact Prod.ext (by omega) (by omega)
+
+/-- A sum over unordered pairs; the strict order keeps each support once. -/
+theorem family_bound {W} (h : Rules W) {m : ℕ} (hm : Odd m)
+    (th : W 3 (256^m+1) + W 3 (3^764+1) ≤ 764)
+    (simple : ∀ p, p.Prime → 5 ≤ p → W p (256^m+1) + W p (3^764+1) ≤ 1) :
+    2^m.primeFactors.card +
+      (∑ a ∈ pairs m, m.factorization a.1 * m.factorization a.2) ≤ 31 + (pairs m).card := by
+  classical
+  let R := (pairs m).biUnion (rectangle m)
+  let S := m.divisors.filter Squarefree
+  have disjoint : ((pairs m) : Set (ℕ × ℕ)).PairwiseDisjoint (rectangle m) := by
+    intro a ha b hb ne
+    exact Finset.disjoint_left.mpr (fun _ atA atB => ne (same_pair ha hb atA atB))
+  have rc : R.card = ∑ a ∈ pairs m, m.factorization a.1 * m.factorization a.2 := by
+    rw [show R = (pairs m).biUnion (rectangle m) from rfl, card_biUnion disjoint]
+    exact sum_congr rfl (fun _ ha => rectangle_card ha)
+  have sc : S.card = 2^m.primeFactors.card := by
+    have v := congrArg Multiset.card (Nat.divisors_filter_squarefree hm.pos.ne')
+    simpa only [Multiset.card_map,card_val,card_powerset,Nat.factors_eq,
+      List.toFinset_coe,Nat.toFinset_factors] using v
+  have subR : R ⊆ m.divisors := by
+    intro t ht
+    obtain ⟨a,ha,atA⟩ := mem_biUnion.mp ht
+    exact rectangle_subset hm.pos.ne' ha atA
+  have inter : S ∩ R ⊆ (pairs m).image (fun a => a.1*a.2) := by
+    intro t ht
+    obtain ⟨hs,hr⟩ := mem_inter.mp ht
+    obtain ⟨a,ha,atA⟩ := mem_biUnion.mp hr
+    obtain ⟨v,_,rfl⟩ := mem_image.mp atA
+    have sq : Squarefree (index a.1 a.2 v) := (mem_filter.mp hs).2
+    obtain ⟨pp,pq,ne⟩ := prime_data ha
+    obtain ⟨ap,aq⟩ := index_val pp pq ne v
+    have ap1 := sq.natFactorization_le_one a.1
+    have aq1 := sq.natFactorization_le_one a.2
+    exact mem_image.mpr ⟨a,ha,by simp [index,show v.1=0 by omega,show v.2=0 by omega]⟩
+  have upper := PricedDivisors.family_card h hm th simple (S ∪ R)
+    (union_subset (filter_subset _ _) subR) (by
+      intro t ht marks
+      rcases mem_union.mp ht with hs | hr
+      · obtain ⟨hd,sq⟩ := mem_filter.mp hs
+        exact SquareIndex.local_price h (hm.of_dvd_nat (Nat.dvd_of_mem_divisors hd)) sq marks
+      · obtain ⟨a,ha,atA⟩ := mem_biUnion.mp hr
+        obtain ⟨v,_,rfl⟩ := mem_image.mp atA
+        obtain ⟨pp,pq,ne⟩ := prime_data ha
+        obtain ⟨hp,hq,_⟩ := pair_mem.mp ha
+        exact index_price h pp pq ne (hm.of_dvd_nat (Nat.dvd_of_mem_primeFactors hp))
+          (hm.of_dvd_nat (Nat.dvd_of_mem_primeFactors hq)) v marks)
+  have overlap : (S∩R).card ≤ (pairs m).card := (card_le_card inter).trans card_image_le
+  have identity := card_union_add_card_inter S R
+  omega
+
+theorem unitary_bound {n m : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+    (only3 : ∀ p, p.Prime ∧ p≠2 ∧ p^2 ∣ n ↔ p=3) (hm : Odd m)
+    (ha : padicValNat 2 n=8*m) (he : n.factorization 3=764) :
+    2^m.primeFactors.card + (∑ a ∈ pairs m, m.factorization a.1 * m.factorization a.2) ≤
+      31 + (pairs m).card := by
+  obtain ⟨W,h,th,simple⟩ := unitary_model hn only3 hm ha (by rw [he])
+  rw [he] at th simple
+  exact family_bound h hm th simple
+
+theorem marking_bound {T : (ℕ→ℕ)→ℕ→ℕ→ℕ→ℕ}
+    (rules : ∀ g b c, T g b c 2=b ∧ T g b c 3=c ∧
+      (∀ x y : ℕ, x≠0 → y≠0 → T g b c (x*y)=T g b c x+T g b c y) ∧
+      (∀ p : ℕ, p.Prime → 3<p → T g b c p=g p+T g b c (p+1)))
+    {m : ℕ} (hm : Odd m)
+    (fits : ∀ (g : ℕ→ℕ) (B c : ℕ), (∀ p, B<p → g p=0) →
+      T g 0 c ((256^m+1)*(1+3^764)) ≤ 764*c + ∑ p ∈ Finset.range (B+1), g p) :
+    2^m.primeFactors.card + (∑ a ∈ pairs m, m.factorization a.1 * m.factorization a.2) ≤
+      31 + (pairs m).card := by
+  obtain ⟨W,h,th,simple⟩ := marking_model rules hm (by decide : 764%8=4) fits
+  exact family_bound h hm th simple
+
+end AllPairIndexBudget
+#print axioms AllPairIndexBudget.family_bound
+#print axioms AllPairIndexBudget.unitary_bound
+#print axioms AllPairIndexBudget.marking_bound
+
+
+/- The unordered pair budget bounds the total excess above the squarefree
+kernel. Each excess at one prime occurs once for every other prime. -/
+
+namespace PairMultiplicityBounds
+open Finset FiniteEight FixedThreeForest AllPairIndexBudget
+
+private theorem factor_sum (m : ℕ) :
+    m.primeFactorsList.length = ∑ p ∈ m.primeFactors, m.factorization p := by
+  rw [←ArithmeticFunction.cardFactors_apply,ArithmeticFunction.cardFactors_eq_sum_factorization]
+  rfl
+
+private theorem incidence (K : Finset ℕ) (w : ℕ → ℕ) :
+    (∑ a ∈ ((K ×ˢ K).filter (fun a => a.1 < a.2)), (w a.1 + w a.2)) =
+      (K.card - 1) * ∑ p ∈ K, w p := by
+  have row (p : ℕ) (hp : p ∈ K) :
+      (∑ q ∈ K, if q ≠ p then w p else 0) = (K.card-1) * w p := by
+    have eqr : K.filter (fun q => q ≠ p) = K.erase p := by
+      ext q
+      simp [and_comm]
+    rw [← sum_filter,eqr,sum_const,card_erase_of_mem hp,smul_eq_mul]
+  rw [sum_add_distrib,sum_filter,sum_filter,sum_product,sum_product]
+  rw [Finset.sum_comm (f:=fun p q => if p<q then w q else 0)]
+  rw [←sum_add_distrib,mul_sum]
+  apply sum_congr rfl
+  intro p hp
+  rw [←sum_add_distrib,←row p hp]
+  apply sum_congr rfl
+  intro q _
+  rcases lt_trichotomy p q with h | rfl | h
+  · simp [h,not_lt_of_ge h.le,h.ne.symm]
+  · simp
+  · simp [h,not_lt_of_ge h.le,h.ne]
+
+theorem excess_bound {W} (h : Rules W) {m : ℕ} (hm : Odd m)
+    (th : W 3 (256^m+1)+W 3 (3^764+1) ≤ 764)
+    (simple : ∀ p, p.Prime → 5 ≤ p → W p (256^m+1)+W p (3^764+1) ≤ 1) :
+    2^m.primeFactors.card + (m.primeFactors.card-1) *
+      (m.primeFactorsList.length-m.primeFactors.card) ≤ 31 := by
+  let K := m.primeFactors
+  let w (p : ℕ) := m.factorization p - 1
+  have active (p : ℕ) (hp : p ∈ K) : 1 + w p = m.factorization p := by
+    have nz : m.factorization p ≠ 0 := Finsupp.mem_support_iff.mp hp
+    dsimp [w]
+    omega
+  have lower (a : ℕ × ℕ) (ha : a ∈ pairs m) :
+      1 + (w a.1 + w a.2) ≤ m.factorization a.1 * m.factorization a.2 := by
+    obtain ⟨ip,iq⟩ := mem_product.mp (mem_filter.mp ha).1
+    rw [← active a.1 ip, ← active a.2 iq]
+    nlinarith only [Nat.zero_le (w a.1 * w a.2)]
+  have sum := sum_le_sum lower
+  simp only [sum_add_distrib,sum_const,smul_eq_mul,mul_one] at sum
+  have inc := incidence K w
+  change (∑ a ∈ pairs m, (w a.1 + w a.2)) = (K.card-1)*(∑p∈K,w p) at inc
+  have total : m.primeFactorsList.length = K.card + ∑p∈K,w p :=
+    calc
+      _ = ∑p∈K,m.factorization p := factor_sum m
+      _ = ∑p∈K,(1+w p) := sum_congr rfl (fun p hp => (active p hp).symm)
+      _ = _ := by simp [sum_add_distrib]
+  have exactExcess : m.primeFactorsList.length - K.card = ∑p∈K,w p := by omega
+  have budget := AllPairIndexBudget.family_bound h hm th simple
+  change 2^K.card + _ ≤ _ at budget
+  change 2^K.card + (K.card-1)*(m.primeFactorsList.length-K.card) ≤ 31
+  rw [exactExcess]
+  rw [sum_add_distrib] at inc
+  omega
+
+private theorem two_bounds {m : ℕ} (card : m.primeFactors.card=2) (off : ¬3 ∣ m)
+    (cost : (∑p∈m.primeFactors,stages p (m.factorization p)) ≤ 18)
+    (pair : ∀{p q : ℕ}, p∈m.primeFactors → q∈m.primeFactors → p≠q →
+      2^m.primeFactors.card + m.factorization p * m.factorization q ≤ 32) :
+    m.primeFactorsList.length ≤ 27 := by
+  obtain ⟨p,q,ne,eq⟩ := card_eq_two.mp card
+  have ip : p∈m.primeFactors := by simp [eq]
+  have iq : q∈m.primeFactors := by simp [eq]
+  have product := pair ip iq ne
+  rw [card] at product
+  norm_num at product
+  let x := m.factorization p
+  let y := m.factorization q
+  have px : x ≠ 0 := Finsupp.mem_support_iff.mp ip
+  have py : y ≠ 0 := Finsupp.mem_support_iff.mp iq
+  have count (r : ℕ) (ir : r ∈ m.primeFactors) : 2*m.factorization r ≤ 3*stages r (m.factorization r)+1 := by
+    have u := count_le (e:=m.factorization r) (show ¬3 ∣ r from
+      fun d => off (d.trans (Nat.dvd_of_mem_primeFactors ir)))
+    rw [lower_count] at u
+    split_ifs at u <;> omega
+  have xp := count _ ip
+  have xq := count _ iq
+  have size : m.primeFactorsList.length = x+y := by
+    rw [factor_sum,eq,Finset.sum_pair ne]
+  rw [eq, Finset.sum_pair ne] at cost
+  change 2*x ≤ 3*stages p x+1 at xp
+  change 2*y ≤ 3*stages q y+1 at xq
+  change stages p x + stages q y ≤ 18 at cost
+  have prod : x*y ≤ 28 := by change _ + x*y ≤ _ at product; omega
+  by_cases bx : x<2
+  · omega
+  by_cases byy : y<2
+  · omega
+  obtain ⟨a,aa⟩ : ∃a:ℕ,x=a+2 := ⟨x-2,by omega⟩
+  obtain ⟨b,bb⟩ : ∃b:ℕ,y=b+2 := ⟨y-2,by omega⟩
+  rw [aa,bb] at prod size
+  nlinarith only [prod,size,Nat.zero_le (a*b)]
+
+theorem all_limits {W} (h : Rules W) {m : ℕ} (hm : Odd m)
+    (th : W 3 (256^m+1)+W 3 (3^764+1) ≤ 764)
+    (simple : ∀ p, p.Prime → 5 ≤ p → W p (256^m+1)+W p (3^764+1) ≤ 1) :
+    m.primeFactorsList.length ≤ 27 ∧ (m.primeFactors.card = 3 → m.primeFactorsList.length ≤ 14) ∧
+      (m.primeFactors.card = 4 → m.primeFactorsList.length ≤ 9) := by
+  have budget := excess_bound h hm th simple
+  have three (c : m.primeFactors.card=3) : m.primeFactorsList.length≤14 := by rw [c] at budget; omega
+  have four (c : m.primeFactors.card=4) : m.primeFactorsList.length≤9 := by rw [c] at budget; omega
+  refine ⟨?_,three,four⟩
+  obtain ⟨off,cost⟩ := DistinctStageInventory.stages18 hm h th simple
+  have support := SquareIndex.distinct_four h hm th simple
+  interval_cases card : m.primeFactors.card
+  · have empty := card_eq_zero.mp card
+    rw [factor_sum,empty]
+    simp
+  · obtain ⟨p,eq⟩ := card_eq_one.mp card
+    have hp := (DistinctStageInventory.size off cost).2.2 p (show p∈m.primeFactors by simp [eq])
+    rw [factor_sum,eq,sum_singleton]
+    exact hp.1
+  · exact two_bounds card off cost (fun hp hq ne => PairIndexBudget.family_bound h hm th simple hp hq ne)
+  · exact (three rfl).trans (by decide)
+  · exact (four rfl).trans (by decide)
+
+theorem unitary_limits {n m : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+    (only3 : ∀ p, p.Prime ∧ p≠2 ∧ p^2 ∣ n ↔ p=3) (hm : Odd m)
+    (ha : padicValNat 2 n=8*m) (he : n.factorization 3=764) :
+    m.primeFactorsList.length ≤ 27 ∧ (m.primeFactors.card = 3 → m.primeFactorsList.length ≤ 14) ∧
+      (m.primeFactors.card = 4 → m.primeFactorsList.length ≤ 9) := by
+  obtain ⟨W,h,th,simple⟩ := unitary_model hn only3 hm ha (by rw [he])
+  rw [he] at th simple
+  exact all_limits h hm th simple
+
+theorem marking_limits {T : (ℕ→ℕ)→ℕ→ℕ→ℕ→ℕ}
+    (rules : ∀ g b c, T g b c 2=b ∧ T g b c 3=c ∧
+      (∀ x y : ℕ, x≠0 → y≠0 → T g b c (x*y)=T g b c x+T g b c y) ∧
+      (∀ p : ℕ, p.Prime → 3<p → T g b c p=g p+T g b c (p+1)))
+    {m : ℕ} (hm : Odd m)
+    (fits : ∀ (g : ℕ→ℕ) (B c : ℕ), (∀ p,B<p → g p=0) →
+      T g 0 c ((256^m+1)*(1+3^764)) ≤ 764*c + ∑ p ∈ Finset.range (B+1), g p) :
+    m.primeFactorsList.length ≤ 27 ∧ (m.primeFactors.card = 3 → m.primeFactorsList.length ≤ 14) ∧
+      (m.primeFactors.card = 4 → m.primeFactorsList.length ≤ 9) := by
+  obtain ⟨W,h,th,simple⟩ := marking_model rules hm (by decide : 764%8=4) fits
+  exact all_limits h hm th simple
+
+end PairMultiplicityBounds
+#print axioms PairMultiplicityBounds.excess_bound
+#print axioms PairMultiplicityBounds.unitary_limits
+#print axioms PairMultiplicityBounds.marking_limits
