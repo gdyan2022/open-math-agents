@@ -51,6 +51,16 @@ Q, 137089, r, and a prime t between 3777 and 19563. Among these only Q and r div
 For the full branch with at most 20 repeated odd primes, the Q-adic valuation of m
 is at most the number of repeated odd primes minus three and in particular at most 17.
 Successive Q-power layers supply distinct repeated odd primes with different orders.
+
+The full sieve strengthens the general lower bound to an exact least prime factor of
+274177. The proof tests 1070 possible multiples of 256 for p-1 and uses seventeen
+additional odd-index layers. Three of the numerical blocks were located in FactorDB.
+The individual sources and earlier work in a different branch are credited below.
+
+If Q divides m, the quotient (B^m+1)/(B^Q+1) is squarefree, is coprime to B^Q+1
+and to m/Q, and all its prime factors are congruent to 1 modulo 3. Earlier work by
+@Ilya Baklanov (6a8441d8fe) establishes a coprimality theorem in the branch with at
+most two repeated odd primes and much larger binary valuation of a.
 -/
 
 /- Binary suppliers in the F6/991/1783 branch. At binary valuation a=64 mod 128,
@@ -1706,3 +1716,268 @@ end F64FixedTower
 #print axioms F64FixedTower.at_layer
 #print axioms F64FixedTower.support_bound
 #print axioms F64FixedTower.valuation_bound
+
+/- For a four-prime support containing Q and just one further repeated
+binary supplier, the portion above the Q-th layer is squarefree and coprime
+to the lower layer. Every prime in the upper portion is one modulo three. -/
+
+namespace F64RamifiedTail
+open F64BinarySuppliers F64GlobalValuation F64FixedDepth
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 (prod_eq_two_mul sum_udiv_of_isUnitaryPerfect)
+
+theorem seed_dvd {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (pos : 0<padicValNat 2 n) :
+    2^(padicValNat 2 n)+1 ∣ n := by
+  have hn0 := (sum_udiv_of_isUnitaryPerfect hn).1.ne'
+  have two := dvd_of_one_le_padicValNat (show 1≤padicValNat 2 n by omega)
+  have mem := Nat.mem_primeFactors.mpr ⟨Nat.prime_two,two,hn0⟩
+  have seed := Finset.dvd_prod_of_mem (fun q:ℕ=>1+q^n.factorization q) mem
+  rw [prod_eq_two_mul hn,Nat.factorization_def _ Nat.prime_two,add_comm 1] at seed
+  have even : 2∣2^(padicValNat 2 n) := dvd_pow_self 2 pos.ne'
+  have odd : Odd (2^padicValNat 2 n+1) := Nat.odd_iff.mpr (by omega)
+  exact odd.coprime_two_right.dvd_of_dvd_mul_left seed
+
+def tail (b t m : ℕ) := (b^m+1)/(b^t+1)
+
+theorem prime_square_of_index {b m r : ℕ} (om : Odd m) (rp : r.Prime)
+    (rm : r∣m) (rs : r∣b^m+1) : r^2∣b^m+1 := by
+  let _ : Fact r.Prime := ⟨rp⟩
+  have ro := om.of_dvd_nat rm
+  obtain ⟨k,mk⟩ := rm
+  let x := b^k
+  have eq : x^r=b^m := by dsimp [x]; rw [←pow_mul,mk,Nat.mul_comm k r]
+  rw [←eq] at rs ⊢
+  have z := (ZMod.natCast_eq_zero_iff (x^r+1) r).mpr rs
+  push_cast at z
+  rw [ZMod.pow_card] at z
+  have inner : r∣x+1 := (ZMod.natCast_eq_zero_iff (x+1) r).mp (by push_cast; exact z)
+  have non : ¬r∣x := fun d=>rp.not_dvd_one ((Nat.dvd_add_right d).mp inner)
+  have pos := (rp.dvd_iff_one_le_factorization (by omega : x+1≠0)).mp inner
+  have lift := padicValNat.pow_add_pow (x:=x) (y:=1) ro inner non (n:=r) ro
+  rw [Nat.factorization_def _ rp] at pos
+  rw [one_pow,padicValNat.self rp.one_lt] at lift
+  apply (rp.pow_dvd_iff_le_factorization (by omega : x^r+1≠0)).mpr
+  rw [Nat.factorization_def _ rp]
+  omega
+
+theorem split {b t v p : ℕ} (ot : Odd t) (ov : Odd v) (rb : b%3=1) (tb : t∣b+1)
+    (order : orderOf (-(b:ZMod p))=t) (toff : ¬t∣v) (poff : ¬p∣v)
+    (repeats : ∀r:ℕ,r.Prime → r^2∣b^(t*v)+1 → r=t ∨ r=p)
+    (second : ∀r:ℕ,r.Prime → r%3=2 → r∣b^(t*v)+1 → r=t ∨ r=p) :
+    (b^t+1).Coprime (tail b t (t*v)) ∧ Squarefree (tail b t (t*v)) ∧
+      v.Coprime (tail b t (t*v)) ∧ ∀r:ℕ,r.Prime → r∣tail b t (t*v) → r%3=1 := by
+  let u := tail b t (t*v)
+  have lowerT : t∣b^t+1 := tb.trans (by simpa only [one_pow] using ot.nat_add_dvd_pow_add_pow b 1)
+  have lowerP : p∣b^t+1 := by
+    have z := pow_orderOf_eq_one (-(b:ZMod p))
+    rw [order,ot.neg_pow] at z
+    apply (ZMod.natCast_eq_zero_iff (b^t+1) p).mp
+    push_cast
+    linear_combination -z
+  have eq : (b^t+1)*u=b^(t*v)+1 := by
+    apply Nat.mul_div_cancel'
+    rw [pow_mul]
+    simpa only [one_pow] using ov.nat_add_dvd_pow_add_pow (b^t) 1
+  have into : u∣b^(t*v)+1 := eq ▸ dvd_mul_left _ _
+  have dis (r : ℕ) (d : r∣b^t+1) (ru : r∣u) : r∣v := by
+    apply index_of_common_factor ov d
+    simpa only [u,tail,quotient,pow_mul] using ru
+  have neither (r : ℕ) (ru : r∣u) (allowed : r=t ∨ r=p) : False := by
+    rcases allowed with rfl | rfl
+    · exact toff (dis _ lowerT ru)
+    · exact poff (dis _ lowerP ru)
+  have cop : (b^t+1).Coprime u := by
+    apply Nat.coprime_of_dvd
+    intro r rp base ru
+    have square : r^2∣b^(t*v)+1 := eq ▸ (by simpa only [pow_two] using mul_dvd_mul base ru)
+    exact neither r ru (repeats r rp square)
+  have sf : Squarefree u := by
+    apply Nat.squarefree_iff_prime_squarefree.mpr
+    intro r rp sq
+    have ru : r∣u := (dvd_mul_right r r).trans sq
+    exact neither r ru (repeats r rp (by simpa only [pow_two] using sq.trans into))
+  have idx : v.Coprime u := by
+    apply Nat.coprime_of_dvd
+    intro r rp rv ru
+    have top : r∣t*v := rv.trans (dvd_mul_left _ _)
+    exact neither r ru (repeats r rp (prime_square_of_index (ot.mul ov) rp top (ru.trans into)))
+  refine ⟨cop,sf,idx,?_⟩
+  intro r rp ru
+  have full := ru.trans into
+  have nz : r%3≠0 := by
+    intro z
+    have eq3 := (Nat.prime_dvd_prime_iff_eq Nat.prime_three rp).mp (Nat.dvd_of_mod_eq_zero z)
+    have pr : b^(t*v)%3=1 := by rw [Nat.pow_mod,rb,one_pow]; decide
+    have no3 : ¬3∣b^(t*v)+1 := by omega
+    exact no3 (by simpa only [←eq3] using full)
+  have no2 : r%3≠2 := fun h=>neither r ru (second r rp h full)
+  omega
+
+theorem unitary_tail {n m p : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+    (hS : ∀r,r∈S ↔ r.Prime ∧ r≠2 ∧ r^2∣n) (shape : padicValNat 2 n=64*m) (om : Odd m)
+    (qp : Q.Prime) (one : AtMostOne m) (qm : Q∣m) (pp : p.Prime) (pr : p%3=2) (pn : p≠Q)
+    (ps : p∣B^m+1) (order : orderOf (-(B:ZMod p))=Q) (pm : ¬p∣m)
+    (direct : ∀r∈S,r∣B^m+1 → r=Q ∨ r=p) :
+    (B^Q+1).Coprime (tail B Q m) ∧ Squarefree (tail B Q m) ∧
+      (m/Q).Coprime (tail B Q m) ∧ ∀r:ℕ,r.Prime → r∣tail B Q m → r%3=1 := by
+  have pos : 0<padicValNat 2 n := by have := om.pos; omega
+  have seed : B^m+1∣n := by simpa only [shape,pow_mul,B] using seed_dvd hn pos
+  have ev : 2∣B^m := (by decide : 2∣B).trans (dvd_pow_self B om.pos.ne')
+  have rep (r:ℕ) (rp:r.Prime) (sq:r^2∣B^m+1) : r=Q ∨ r=p := by
+    have rs := (dvd_pow_self r (by decide : 2≠0)).trans sq
+    have rn : r≠2 := by rintro rfl; omega
+    exact direct r ((hS r).mpr ⟨rp,rn,sq.trans seed⟩) rs
+  have two (r:ℕ) (rp:r.Prime) (res:r%3=2) (rs:r∣B^m+1) : r=Q ∨ r=p := by
+    by_cases fixed : r=Q
+    · exact Or.inl fixed
+    · exact Or.inr (one r p rp pp res pr rs ps fixed pn)
+  obtain ⟨v,mv⟩ := qm
+  have ov := (Nat.odd_mul.mp (mv ▸ om)).2
+  have toff : ¬Q∣v := fun d=>fixed_not_squared om qp one (by rw [mv,pow_two]; exact mul_dvd_mul_left Q d)
+  have poff : ¬p∣v := fun d=>pm (by rw [mv]; exact d.trans (dvd_mul_left _ _))
+  have vd : m/Q=v := by rw [mv,Nat.mul_div_cancel_left v qp.pos]
+  rw [mv] at rep two
+  rw [vd,mv]
+  exact split (by decide) ov (by decide) (by decide : Q∣B+1) order toff poff rep two
+
+end F64RamifiedTail
+#print axioms F64RamifiedTail.seed_dvd
+#print axioms F64RamifiedTail.prime_square_of_index
+#print axioms F64RamifiedTail.split
+#print axioms F64RamifiedTail.unitary_tail
+
+/- In the four-prime F64 branch the least prime divisor of the binary
+seed is exactly 274177. The final table appends seventeen layers to
+F64CofactorBudget. For d=73,131,227 the prospective factors were located
+in FactorDB entries 1000000000012154696, 1000000000012158408 and
+1000000000012164552, respectively. Finite local modular searches found the
+ten further rows through 200000 and the four subsequent rows through 274176.
+For each row Lean checks both complementary residues, the product identity
+and both gcd conditions. Primality of the two complementary blocks is
+unnecessary. In another branch @billylubanski, commit 655e50bc8b, excluded
+181 and 331 using 1811 and 5297 under different support hypotheses. -/
+namespace F64Floor200k
+open Finset F64BinarySuppliers F64GlobalValuation F64FixedDepth
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 (exists_prime_mod3)
+
+def extra : List (ℕ×ℕ) :=
+  [(73,614474825934377581189889),(131,6068865931574273),(227,7787009),
+   (181,46337),(223,57089),(331,84737),(421,107777),(433,110849),
+   (233,119297),(541,138497),(281,143873),(661,169217),(757,193793),
+   (877,224513),(937,239873),(191,244481),(1051,269057)]
+def blocks := F64CofactorBudget.table ++ extra
+def bad := F64DirectFloor.bad * (blocks.map Prod.fst).prod
+
+private def check (d b : ℕ) : Prop :=
+  let c := (B^d+1)/((B+1)*b)
+  d.Prime ∧ b%3=2 ∧ c%3=2 ∧ (B+1)*(b*c)=B^d+1 ∧ b.Coprime c ∧ (b*c).Coprime Q
+
+private instance (d b:ℕ) : Decidable (check d b) := by unfold check; infer_instance
+
+set_option maxRecDepth 4000 in
+private theorem cert : blocks.all (fun i=>decide (check i.1 i.2))=true := by decide +kernel
+
+theorem exclusions {m d b:ℕ} (om : Odd m) (one : AtMostOne m) (entry : (d,b)∈blocks) :
+    m.Coprime d := by
+  obtain ⟨pd,br,cr,eq,bc,fixed⟩ := of_decide_eq_true (List.all_eq_true.mp cert (d,b) entry)
+  apply (pd.coprime_iff_not_dvd.mpr _).symm
+  rintro ⟨k,mk⟩
+  let c := (B^d+1)/((B+1)*b)
+  have ok := (Nat.odd_mul.mp (mk ▸ om)).2
+  have carry : B^d+1∣B^m+1 := by
+    rw [mk,pow_mul]
+    simpa only [one_pow] using ok.nat_add_dvd_pow_add_pow (B^d) 1
+  have into : b*c∣B^m+1 := (eq ▸ dvd_mul_left _ _).trans carry
+  obtain ⟨p,pp,pb,pr⟩ := exists_prime_mod3 b br
+  obtain ⟨q,qp,qc,qr⟩ := exists_prime_mod3 c cr
+  have pb' := pb.trans (dvd_mul_right b c)
+  have qc' := qc.trans (dvd_mul_left c b)
+  have neq (r:ℕ) (rp:r.Prime) (rd:r∣b*c) : r≠Q :=
+    fun e=>rp.not_dvd_one (fixed ▸ Nat.dvd_gcd rd (e ▸ dvd_refl Q))
+  have same := one p q pp qp pr qr (pb'.trans into) (qc'.trans into) (neq p pp pb') (neq q qp qc')
+  exact pp.not_dvd_one (bc ▸ Nat.dvd_gcd pb (by simpa only [←same] using qc))
+
+theorem clean {m:ℕ} (om : Odd m) (one : AtMostOne m) (old : m.Coprime F64DirectFloor.bad) :
+    m.Coprime bad := by
+  apply Nat.coprime_mul_iff_right.mpr ⟨old,?_⟩
+  apply Nat.coprime_list_prod_right_iff.mpr
+  intro d hd
+  obtain ⟨⟨q,b⟩,hb,rfl⟩ := List.mem_map.mp hd
+  exact exclusions om one hb
+
+private def period (k:ℕ) := k/(k.gcd (bad^10))
+private def row (j:ℕ) : Bool :=
+  let k := j+1
+  decide (Odd (period k) ∧ k∣period k*bad^10 ∧ ¬(256*k+1)∣B^(period k)+1)
+
+set_option maxRecDepth 4000 in
+private theorem sieve : (List.range 1070).all row=true := by decide +kernel
+
+theorem lower_bound {m p:ℕ} (om : Odd m) (cop : m.Coprime bad) (pp : p.Prime) (seed : p∣2^(64*m)+1) :
+    274177≤p := by
+  let x := -((2:ZMod p)^64)
+  let e := orderOf x
+  obtain ⟨em,full⟩ := F64Order256.period pp om seed
+  change e∣m at em
+  change 256*e∣p-1 at full
+  obtain ⟨k,hk⟩ := (dvd_mul_right 256 e).trans full
+  have ep : p=256*k+1 := by have := pp.two_le; omega
+  have ek : e∣k := Nat.dvd_of_mul_dvd_mul_left (by decide : 0<256) (hk ▸ full)
+  by_contra! low
+  have kr : k-1<1070 := by omega
+  have pos : k-1+1=k := by have := pp.two_le; omega
+  have row' := List.all_eq_true.mp sieve (k-1) (List.mem_range.mpr kr)
+  have h := of_decide_eq_true row'
+  rw [pos,←ep] at h
+  obtain ⟨od,dv,exc⟩ := h
+  have cp := (cop.pow_right 10).of_dvd_left em
+  have ⟨j,hj⟩ : e∣period k := cp.dvd_of_dvd_mul_right (ek.trans dv)
+  have z : x^(period k)=1 := by rw [hj,pow_mul,pow_orderOf_eq_one,one_pow]
+  change (-((2:ZMod p)^64))^(period k)=1 at z
+  rw [od.neg_pow] at z
+  apply exc
+  apply (ZMod.natCast_eq_zero_iff _ p).mp
+  simp only [B,Nat.cast_add,Nat.cast_one,Nat.cast_pow,Nat.cast_ofNat]
+  linear_combination -z
+
+theorem floor {m p:ℕ} (om : Odd m) (cop : m.Coprime bad) (pp : p.Prime) (seed : p∣2^(64*m)+1) :
+    200000<p := lt_of_lt_of_le (by decide) (lower_bound om cop pp seed)
+
+theorem least_seed_prime {m : ℕ} (om : Odd m) (cop : m.Coprime bad) :
+    (2^(64*m)+1).minFac=274177 := by
+  have nz : 2^(64*m)+1≠1 := by
+    have positive : 0<2^(64*m) := by positivity
+    omega
+  have lower := lower_bound om cop (Nat.minFac_prime nz) (Nat.minFac_dvd (2^(64*m)+1))
+  have dv : 274177∣2^(64*m)+1 := by
+    rw [pow_mul]
+    exact (by decide : 274177∣2^64+1).trans (by simpa only [one_pow] using om.nat_add_dvd_pow_add_pow (2^64) 1)
+  exact le_antisymm (Nat.minFac_le_of_dvd (by decide) dv) lower
+
+theorem unitary_floor {n m : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+    (hS : ∀p,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (dom : ∀p∈S,128≤p)
+    (five : 5∣n) (no11 : ¬11∣n) (shape : padicValNat 2 n=64*m)
+    (ha : padicValNat 2 n%128=64) (qm : Q∈S) (mm : 137089∈S)
+    (thick : 2501/2500 < ∏z∈S,(1+5/(z:ℚ))) (four : S.card=4)
+    (no3 : ¬3∣padicValNat 2 n) (no13 : ¬13∣padicValNat 2 n) (no23 : ¬23∣padicValNat 2 n) :
+    m.Coprime bad ∧ ∀p:ℕ,p.Prime → p∣2^(padicValNat 2 n)+1 → 200000<p := by
+  obtain ⟨om,old,_,one⟩ := F64UnitarySupport.arithmetic hn hS dom five no11 shape ha qm mm thick four no3 no13 no23
+  have cop := clean om one old
+  rw [shape]
+  exact ⟨cop,fun _ pp ps=>floor om cop pp ps⟩
+
+theorem unitary_least_seed_prime {n m : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+    (hS : ∀p,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (dom : ∀p∈S,128≤p)
+    (five : 5∣n) (no11 : ¬11∣n) (shape : padicValNat 2 n=64*m)
+    (ha : padicValNat 2 n%128=64) (qm : Q∈S) (mm : 137089∈S)
+    (thick : 2501/2500 < ∏z∈S,(1+5/(z:ℚ))) (four : S.card=4)
+    (no3 : ¬3∣padicValNat 2 n) (no13 : ¬13∣padicValNat 2 n) (no23 : ¬23∣padicValNat 2 n) :
+    (2^(padicValNat 2 n)+1).minFac=274177 := by
+  obtain ⟨om,old,_,one⟩ := F64UnitarySupport.arithmetic hn hS dom five no11 shape ha qm mm thick four no3 no13 no23
+  rw [shape]
+  exact least_seed_prime om (clean om one old)
+
+end F64Floor200k
+#print axioms F64Floor200k.exclusions
+#print axioms F64Floor200k.floor
+#print axioms F64Floor200k.unitary_floor
+#print axioms F64Floor200k.unitary_least_seed_prime
