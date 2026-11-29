@@ -8,6 +8,8 @@ For the high bound of 26 the kernel requires $a\ge974849$ and derives the needed
 
 The high branch also has explicit ordinary-prime windows through position 18. Starting from the first fourteen ordinary primes, their product is at most $2^{660}$. From a prefix product at most $2^d$, denominator separation for the two repeated components and dyadic shell counting force the next ordinary prime to be at most $2^{4d+128}$ when $4d+16\le a$ and $4d+130\le2^{20}$. The successive exponents for positions 15 through 18 are 2768, 13840, 69200 and 346000. The count of 26 uses the separate remaining-component argument below. [Lean proof of the high-index windows](HighIndexOrdinaryWindows.lean)
 
+The full low-branch hypotheses also force at least twenty ordinary primes. [Twenty-prime proof](LowIndexTwenty.md)
+
 ## Smallest remaining component
 
 Given a prefix abundance $P$ with denominator at most $D$, suppose exactly $R>0$ remaining prime powers $x_i$ satisfy $P\prod(1+1/x_i)=2$. Then $P<2$ and $1-P/2\ge1/(2D)$. If each $x_i>2RD$, the reciprocal sum of the remaining components is strictly below $1/(2D)$. The product of their abundance factors is at most the reciprocal of one minus that sum, contradicting the balance. Thus the smallest $x_i$ is at most $2RD$. After adding it to the prefix, the new denominator is at most $2RD^2$. In ascending order the $\ell$th remaining prime power is consequently at most $(2RD)^{2^{\ell-1}}$. This permits repeated values and needs no parity assumption.
