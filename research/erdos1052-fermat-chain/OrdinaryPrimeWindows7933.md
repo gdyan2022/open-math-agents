@@ -21,6 +21,24 @@ To replay the Lean results, build the sibling BinaryIndexAlternatives module and
 3. [EleventhPartnerTableLow.lean](EleventhPartnerTableLow.lean) and [EleventhPartnerTableHigh.lean](EleventhPartnerTableHigh.lean)
 4. [EleventhOrdinaryBounds.lean](EleventhOrdinaryBounds.lean)
 5. [TwelfthOrdinaryBounds.lean](TwelfthOrdinaryBounds.lean)
+6. [TwelfthOrdinaryChoices.lean](TwelfthOrdinaryChoices.lean) and [FourteenOrdinaryPrimes.lean](FourteenOrdinaryPrimes.lean)
+
+## Which primes can occur in position twelve?
+
+Write $r+1=2^i d$ with $d$ odd. Every prime divisor of $d$ occurs exactly once. In particular, an ordinary factor of $q+1$ cannot occur again in $r+1$. The least-prime conditions and the explicit bounds give the following possibilities. A listed value is a necessary alternative; the list does not assert the existence of a unitary perfect number realizing a row. [Candidate factorization and finite prime certificates](TwelfthOrdinaryChoices.lean)
+
+| Branch | Fixed values of $r$ | All other possible odd parts $d$ |
+|---|---|---|
+| Low | 131071, 155383, 262147, 524287, 1015423 | $y,2y-1,4y-1$ with $1\le i\le5$ |
+| High | 63463, 131071, 155383, 524287, 1015423, 4194271, 8662657 | $y,2y-1,4y-1,223y,223(2y-1)$ with $1\le i\le10$ |
+
+## At least fourteen ordinary primes
+
+Suppose $a\ge80$ and both repeated odd prime exponents are even, in addition to the hypotheses of the twelfth-prime theorem. At least fourteen distinct odd primes occur to exponent one. The low-index branch already has $a\ge1616$, and the high-index branch has $2^{20}\mid a$ with $a>0$. [Count and parity theorems](FourteenOrdinaryPrimes.lean) · [Low-index lower bound](BinaryMultiplierPrimes.lean)
+
+Write $X$ for the ordinary primes outside the ten-prime core. The core contributes 36 to the valuation at 2 of $\sigma^*(n)$, and the two repeated prime powers each contribute 1. Since $v_2(2n)=a+1$, it follows that $a=37+\sum_{p\in X}v_2(p+1)$. If $X=\{q,r\}$, the proven bounds give $v_2(q+1)\le17$, $v_2(r+1)\le25$, and hence $a\le79$.
+
+The size of $X$ is even. To see this, cancel one factor of 3 from each side of the integer component balance. Both remaining core products are 2 modulo 3. Every $p\in X$ is 1 modulo 3. The right side is nonzero modulo 3, so the shifted binary component and both shifted repeated components on the left are nonzero as well. Their unshifted prime powers are therefore all 1 modulo 3. Reduction of the balance now gives $2^{|X|}\equiv1\pmod3$. This parity step holds even without the lower bound on $a$ or the even-exponent assumptions.
 
 ## The short calculation
 
