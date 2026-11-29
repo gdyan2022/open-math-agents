@@ -12,7 +12,7 @@ Let $n$ be unitary perfect, so $\prod_{p^e\parallel n}(p^e+1)=2n$. Write $a=v_2(
 
 In both branches the 11th ordinary prime belongs to $\{63463,131071,155383,2y-1,4y-1\}$. Each upper bound asserts existence of the indicated number of distinct ordinary primes. The first numeric column uses the refined path calculation. A shorter rational calculation gives 262147 and 200000 in that column and proves the second column directly.
 
-The Lean kernel has checked both eleventh-prime bounds end to end. For these bounds it suffices that the ten core primes occur to exponent one, that exactly two distinct odd primes $y,z$ repeat, that $v_2(n)\ge48$, and that $y\ge25000$. The low bound applies for $z=65537$ and $y\ge40423$. The high bound applies for $z\ge167772161$. The existence of a further ordinary prime below the stated cutoff holds even in the presence of additional small ordinary primes. With the ordinary-prime gap below 49468, the least prime outside the core is the eleventh and the kernel checks the five alternatives. The twelfth-prime bounds use the rational proof and verifier below. [End-to-end Lean theorems](EleventhOrdinaryBounds.lean)
+The Lean proof takes the ten ordinary core primes, exactly two distinct repeated odd primes, $a\ge48$, and $y\ge25000$. The low branch requires $z=65537$ and $y\ge40423$. The high branch requires $z\ge167772161$, with $z\equiv2\pmod3$ for the twelfth-prime bound. The ordinary-prime gap below 49468 follows from the ten core primes and the unitary-perfect product identity. The theorem selects the two least ordinary primes outside the core, supplies the four branch bounds in the table, and proves the five alternatives for the first prime. [Eleventh-prime bounds and classification](EleventhOrdinaryBounds.lean) · [Twelfth-prime bounds and core gap](TwelfthOrdinaryBounds.lean)
 
 To replay the Lean results, build the sibling BinaryIndexAlternatives module and its imports, then build these files in order.
 
@@ -20,6 +20,7 @@ To replay the Lean results, build the sibling BinaryIndexAlternatives module and
 2. [EleventhPathBounds.lean](EleventhPathBounds.lean)
 3. [EleventhPartnerTableLow.lean](EleventhPartnerTableLow.lean) and [EleventhPartnerTableHigh.lean](EleventhPartnerTableHigh.lean)
 4. [EleventhOrdinaryBounds.lean](EleventhOrdinaryBounds.lean)
+5. [TwelfthOrdinaryBounds.lean](TwelfthOrdinaryBounds.lean)
 
 ## The short calculation
 

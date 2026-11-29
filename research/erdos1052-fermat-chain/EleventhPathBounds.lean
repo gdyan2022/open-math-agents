@@ -549,11 +549,11 @@ private theorem halves (J:Finset ℕ) : (∑i∈J,(1/2:ℚ)^i)≤2 := by
              (by norm_num : 0≤(1/2:ℚ)) (by norm_num : (1/2:ℚ)<1) (m:=0) (n:=n))
        _ = _ := by norm_num
 
-theorem mixed {y z:ℕ} (ne:y≠z) (yp:y.Prime) (zp:z.Prime) (yl:25000≤y) (zl:25000≤z)
+theorem mixed28 {y z:ℕ} (ne:y≠z) (yp:y.Prime) (zp:z.Prime) (yl:25000≤y) (zl:25000≤z)
     (L:Finset ℕ) (lo:∀q∈L,3≤q) (leaf:∀q∈L,2∣q+1 ∧ oddPart q≠1 ∧
       ∀r:ℕ,r.Prime → r≠2 → r∣q+1 → r∈({y,z}:Finset ℕ))
     (except:∀q∈L,oddPart q∉({y,z}:Finset ℕ)) {w:ℕ→ℚ}
-    (bound:∀q∈L,w q≤2/((q:ℚ)-1)) : (∑q∈L,w q)≤30/1000000000 := by
+    (bound:∀q∈L,w q≤2/((q:ℚ)-1)) : (∑q∈L,w q)≤28/1000000000 := by
   let S:Finset ℕ:={y,z}
   let U:=L.image oddPart
   let j:=fun q:ℕ=>(q+1).factorization 2 - 1
@@ -621,6 +621,13 @@ theorem mixed {y z:ℕ} (ne:y≠z) (yp:y.Prime) (zp:z.Prime) (yl:25000≤y) (zl:
          _ = _ := by rw [sum_product]; simp only [f,←mul_sum,←sum_mul]
   have scale:=mul_le_mul maxU (halves J) (sum_nonneg (fun _ _=>by positivity)) (by norm_num)
   linarith
+
+theorem mixed {y z:ℕ} (ne:y≠z) (yp:y.Prime) (zp:z.Prime) (yl:25000≤y) (zl:25000≤z)
+    (L:Finset ℕ) (lo:∀q∈L,3≤q) (leaf:∀q∈L,2∣q+1 ∧ oddPart q≠1 ∧
+      ∀r:ℕ,r.Prime → r≠2 → r∣q+1 → r∈({y,z}:Finset ℕ))
+    (except:∀q∈L,oddPart q∉({y,z}:Finset ℕ)) {w:ℕ→ℚ}
+    (bound:∀q∈L,w q≤2/((q:ℚ)-1)) : (∑q∈L,w q)≤30/1000000000 :=
+  (mixed28 ne yp zp yl zl L lo leaf except bound).trans (by norm_num)
 
 end FermatEleventhMixed
 
@@ -704,6 +711,16 @@ theorem gap {n y z:ℕ} (hn:Erdos1052.IsUnitaryPerfect n) (two:2∣n)
     gcongr <;> first | exact rep | exact a_bound | exact xle | positivity
   rw [ratio] at bound
   norm_num at bound
+
+theorem ratio_formula {n:ℕ} {S:Finset ℕ} (hn:Erdos1052.IsUnitaryPerfect n)
+    (two:2∣n) (spec:∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) :
+    (1+1/(2:ℚ)^n.factorization 2)*((shifted n S:ℚ)/(powers n S:ℚ))*
+      (∏p∈ordinary n S,(1+1/(p:ℚ)))=2 :=
+  normalized hn two spec
+
+theorem tail_product (f:ℕ→ℚ) (S:Finset ℕ) (nn:∀p,0≤f p) :
+    (∏p∈S,(1+f p))*(1-∑p∈S,f p)≤1 :=
+  productBound f S nn
 
 end FermatEleventhAbundance
 
