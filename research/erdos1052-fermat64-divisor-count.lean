@@ -1,6 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R2_H1_R1_H2_R1
 import Mathlib
 import Mathlib.NumberTheory.Multiplicity
+import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R2
+import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
 
 /-!
 # Restrictions on the binary exponent in the four-repeated-prime F6 branch
@@ -33,6 +35,22 @@ Every such prime factor exceeds 30000. The small-order test checks 24 candidates
 Write a=64m. Any such nonfixed prime does not divide m. When 67280421310721 does
 not divide m, its exponent in (2^a+1)/(2^64+1) is even and it is a base-two
 Wieferich prime.
+
+When Q=67280421310721 divides m, Q^2 does not divide m. In this case there exists a
+unique nonfixed prime congruent to 2 modulo 3. The order of -B modulo this prime is Q,
+its valuation in the quotient is odd, and 256Q divides p-1. For any odd m and any
+prime factor p of 2^(64m)+1, the order e of -B satisfies 256e dividing p-1.
+The one-layer complementary prime argument also occurs in @AlfredMelson's
+fresh_prime (349fbeca3b). The Q-adic bound and the exact order use all the layers.
+
+Every prime divisor of 2^a+1 in the four-repeated-prime branch is at least 46337.
+If a repeated odd prime r other than Q divides 2^a+1, the repeated primes are exactly
+Q, 137089, r, and a prime t between 3777 and 19563. Among these only Q and r divide
+2^a+1. When r is at least one billion, the upper bound for t improves to 13754.
+
+For the full branch with at most 20 repeated odd primes, the Q-adic valuation of m
+is at most the number of repeated odd primes minus three and in particular at most 17.
+Successive Q-power layers supply distinct repeated odd primes with different orders.
 -/
 
 /- Binary suppliers in the F6/991/1783 branch. At binary valuation a=64 mod 128,
@@ -1078,3 +1096,613 @@ end F64GlobalValuation
 #print axioms F64GlobalValuation.even_layer
 #print axioms F64GlobalValuation.global_wieferich
 #print axioms F64GlobalValuation.unitary_consequences
+
+/- The quadratic character of 2 doubles the basic period bound for a
+prime divisor of 2^(64*m)+1. No primality hypothesis is imposed on the odd
+order e of -2^64. The initial 128 divisibility uses the parent reduction's
+direct_order_dvd. -/
+
+namespace F64Order256
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R2 (direct_order_dvd)
+
+theorem period {p m : ℕ} (pp : p.Prime) (om : Odd m) (seed : p∣2^(64*m)+1) :
+    let e := orderOf (-((2:ZMod p)^64))
+    e∣m ∧ 256*e∣p-1 := by
+  intro e
+  have ge := pp.two_le
+  have tw : 2∣2^(64*m) := dvd_pow_self 2 (by have := om.pos; omega)
+  have gt : 2 < p := by
+    by_contra! tiny
+    have z : p=2 := by omega
+    rw [z] at seed
+    omega
+  have h128 := direct_order_dvd (k:=6) pp gt (show 2^6∣64*m from dvd_mul_right _ _) seed
+  norm_num at h128
+  let _ : Fact p.Prime := ⟨pp⟩
+  have neg : (-1:ZMod p) ≠ 1 := by
+    intro h
+    have zero : (2:ZMod p)=0 := by linear_combination -h
+    have dv := (ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using zero)
+    exact (Nat.not_le.mpr gt) (Nat.le_of_dvd (by decide) dv)
+  have hseed := (ZMod.natCast_eq_zero_iff (2^(64*m)+1) p).mpr seed
+  push_cast at hseed
+  have binary : (2:ZMod p)^(64*m) = -1 := eq_neg_of_add_eq_zero_left hseed
+  have root : (-((2:ZMod p)^64))^m=1 := by rw [om.neg_pow,←pow_mul,binary,neg_neg]
+  have oddOrder : e∣m := orderOf_dvd_of_pow_eq_one root
+  have odd := om.of_dvd_nat oddOrder
+  have unit : -((2:ZMod p)^64)≠0 := by
+    intro zero
+    rw [zero,zero_pow om.pos.ne'] at root
+    exact zero_ne_one root
+  have ed : e∣p-1 := ZMod.orderOf_dvd_card_sub_one unit
+  obtain ⟨y,hy⟩ := (ZMod.exists_sq_eq_two_iff (by omega : p≠2)).mpr (Or.inl (by omega))
+  rw [←pow_two] at hy
+  have stage : (y^m)^(2^7) = -1 :=
+    calc
+      _ = (y^2)^(64*m) := by rw [←pow_mul,←pow_mul]; congr 1; ring
+      _ = _ := by rw [←hy]; exact binary
+  have main : orderOf (y^m)=2^(7+1) := orderOf_eq_prime_pow (p:=2) (n:=7)
+    (by rw [stage]; exact neg) (by rw [pow_succ,pow_mul,stage]; norm_num)
+  have yu : y^m≠0 := by
+    intro zero
+    rw [zero,zero_pow (by decide)] at stage
+    exact one_ne_zero (neg_eq_zero.mp stage.symm)
+  have d256 := ZMod.orderOf_dvd_card_sub_one yu
+  rw [main] at d256
+  change 256∣p-1 at d256
+  have cop : Nat.Coprime 256 e := odd.coprime_two_left.pow_left 8
+  exact ⟨oddOrder,cop.mul_dvd_of_dvd_of_dvd d256 ed⟩
+
+end F64Order256
+#print axioms F64Order256.period
+
+/- The fixed Fermat prime Q can occur only once in the odd binary index.
+Two successive Q-th power quotients would generate distinct nonfixed
+prime divisors congruent to two modulo three. -/
+
+namespace F64FixedDepth
+open Finset F64BinarySuppliers F64GlobalValuation
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 (exists_prime_mod3)
+
+def AtMostOne (m : ℕ) := ∀p q:ℕ,p.Prime → q.Prime → p%3=2 → q%3=2 →
+  p∣B^m+1 → q∣B^m+1 → p≠Q → q≠Q → p=q
+
+private theorem qeq (x : ℕ) {m : ℕ} (od : Odd m) : (x+1)*quotient x m=x^m+1 := by
+  apply Nat.mul_div_cancel'
+  simpa only [one_pow] using od.nat_add_dvd_pow_add_pow x 1
+
+private theorem positive (x : ℕ) {m : ℕ} (od : Odd m) : quotient x m≠0 := by
+  intro bad
+  have eq := qeq x od
+  rw [bad,mul_zero] at eq
+  omega
+
+private theorem residue {x k:ℕ} (r:x%3=1) (od:Odd k) : quotient x k%3=1 := by
+  have eq := congrArg (fun n:ℕ=>n%3) (qeq x od)
+  change ((x+1)*quotient x k)%3=(x^k+1)%3 at eq
+  have po : (x^k)%3=1 := by rw [Nat.pow_mod,r,one_pow]; decide
+  have xp : (x+1)%3=2 := by rw [Nat.add_mod,r]
+  rw [Nat.mul_mod,xp,Nat.add_mod,po] at eq
+  omega
+
+private theorem complementary {t p : ℕ} (rt : t%3=1) (pp : p.Prime) (pr : p%3=2)
+    (od : Odd (t.factorization p)) : ∃q:ℕ,q.Prime ∧ q∣t ∧ q%3=2 ∧ q≠p := by
+  let u := t / p^(t.factorization p)
+  have de := Nat.ordProj_mul_ordCompl_eq_self t p
+  change p^(t.factorization p)*u=t at de
+  have square : (p^2)%3=1 := by rw [Nat.pow_mod,pr]
+  have exponent : (p^(t.factorization p))%3=2 := by
+    obtain ⟨j,hj⟩ := od
+    rw [hj,pow_succ,pow_mul,Nat.mul_mod,Nat.pow_mod,square,one_pow,pr]
+    decide
+  have remainder : u%3=2 := by
+    have eq := congrArg (fun k:ℕ=>k%3) de
+    change (p^(t.factorization p)*u)%3 = t%3 at eq
+    rw [Nat.mul_mod,exponent,rt] at eq
+    omega
+  obtain ⟨q,qp,qu,qr⟩ := exists_prime_mod3 u remainder
+  have dv : u∣t := de ▸ dvd_mul_left _ _
+  have no := Nat.not_dvd_ordCompl pp (show t≠0 by omega)
+  refine ⟨q,qp,qu.trans dv,qr,?_⟩
+  rintro rfl
+  exact no qu
+
+
+private theorem fixed_val (x : ℕ) {k t : ℕ} (ok : Odd k) (tp : t.Prime) (ot : Odd t)
+    (div : t∣x+1) : (quotient x k).factorization t=k.factorization t := by
+  let _ : Fact t.Prime := ⟨tp⟩
+  have no : ¬t∣x := fun d => tp.not_dvd_one (by simpa using Nat.dvd_sub div d)
+  have lift := padicValNat.pow_add_pow (x:=x) (y:=1) ot div no (n:=k) ok
+  rw [one_pow,←qeq x ok,padicValNat.mul (by omega : x+1≠0) (positive x ok)] at lift
+  rw [Nat.factorization_def _ tp,Nat.factorization_def _ tp]
+  omega
+
+private theorem witness (x : ℕ) {t : ℕ} (tp : t.Prime) (ot : Odd t) (rt : t%3=2)
+    (div : t∣x+1) (res : x%3=1) : ∃p:ℕ,p.Prime ∧ p∣quotient x t ∧ p%3=2 ∧ p≠t := by
+  have val := fixed_val x (k:=t) ot tp ot div
+  rw [tp.factorization_self] at val
+  exact complementary (residue res ot) tp rt (by rw [val]; decide)
+
+private theorem carry (b : ℕ) {m d : ℕ} (om : Odd m) (div : d∣m) : b^d+1 ∣ b^m+1 := by
+  obtain ⟨k,mk⟩ := div
+  have ok := (Nat.odd_mul.mp (mk ▸ om)).2
+  rw [mk,pow_mul]
+  simpa only [one_pow] using ok.nat_add_dvd_pow_add_pow (b^d) 1
+
+private theorem source {b m t : ℕ} (om : Odd m) (tp : t.Prime) (ot : Odd t) (rt : t%3=2)
+    (tb : t∣b+1) (rb : b%3=1) (dv : t∣m) :
+    ∃p:ℕ,p.Prime ∧ p∣quotient b t ∧ p%3=2 ∧ p≠t ∧ p∣b^m+1 := by
+  obtain ⟨p,pp,pd,pr,pn⟩ := witness b tp ot rt tb rb
+  have inner : quotient b t ∣ b^t+1 := by rw [←qeq b ot]; exact dvd_mul_left _ _
+  exact ⟨p,pp,pd,pr,pn,pd.trans (inner.trans (carry b om dv))⟩
+
+theorem not_squared {b m t : ℕ} (om : Odd m) (tp : t.Prime) (ot : Odd t) (rt : t%3=2)
+    (tb : t∣b+1) (rb : b%3=1)
+    (one : ∀p q:ℕ,p.Prime → q.Prime → p%3=2 → q%3=2 →
+      p∣b^m+1 → q∣b^m+1 → p≠t → q≠t → p=q) : ¬t^2∣m := by
+  intro dv
+  have first := (dvd_pow_self t (by decide : 2≠0)).trans dv
+  obtain ⟨p,pp,pd,pr,pn,ps⟩ := source om tp ot rt tb rb first
+  have order1 : quotient b t ∣ b^t+1 := by rw [←qeq b ot]; exact dvd_mul_left _ _
+  have plus : t∣b^t+1 := tb.trans (by simpa only [one_pow] using ot.nat_add_dvd_pow_add_pow b 1)
+  have res : b^t%3=1 := by rw [Nat.pow_mod,rb,one_pow]; decide
+  obtain ⟨r,rp,rd,rr,rn⟩ := witness (b^t) tp ot rt plus res
+  have inner : quotient (b^t) t∣(b^t)^t+1 := by rw [←qeq _ ot]; exact dvd_mul_left _ _
+  have cast : (b^t)^t+1 = b^(t^2)+1 := by rw [pow_two t,pow_mul]
+  have rs := rd.trans ((cast ▸ inner).trans (carry b om dv))
+  have eq := one p r pp rp pr rr ps rs pn rn
+  have divide := index_of_common_factor ot (pd.trans order1) (eq ▸ rd)
+  exact pn ((Nat.prime_dvd_prime_iff_eq pp tp).mp divide)
+
+theorem layer_order {b m t : ℕ} (om : Odd m) (tp : t.Prime) (ot : Odd t) (rt : t%3=2)
+    (tb : t∣b+1) (rb : b%3=1) (dv : t∣m) :
+    ∃p:ℕ,p.Prime ∧ p%3=2 ∧ p≠t ∧ p∣b^m+1 ∧ orderOf (-(b:ZMod p))=t ∧ t∣p-1 := by
+  obtain ⟨p,pp,pd,pr,pn,ps⟩ := source om tp ot rt tb rb dv
+  have first : p∣b^t+1 := by rw [←qeq b ot]; exact pd.trans (dvd_mul_left _ _)
+  have z := (ZMod.natCast_eq_zero_iff (b^t+1) p).mpr first
+  push_cast at z
+  have root : (-(b:ZMod p))^t=1 := by rw [ot.neg_pow]; linear_combination -z
+  have apart : -(b:ZMod p)≠1 := by
+    intro same
+    have fp : p∣b+1 := (ZMod.natCast_eq_zero_iff (b+1) p).mp (by push_cast; linear_combination -same)
+    exact pn ((Nat.prime_dvd_prime_iff_eq pp tp).mp (index_of_common_factor ot fp pd))
+  let _ : Fact t.Prime := ⟨tp⟩
+  have ord := orderOf_eq_prime root apart
+  let _ : Fact p.Prime := ⟨pp⟩
+  have nx : -(b:ZMod p)≠0 := by
+    intro x
+    rw [x,orderOf_zero] at ord
+    exact tp.ne_zero ord.symm
+  exact ⟨p,pp,pr,pn,ps,ord,ord ▸ ZMod.orderOf_dvd_card_sub_one nx⟩
+
+theorem fixed_not_squared {m : ℕ} (om : Odd m) (qp : Q.Prime) (one : AtMostOne m) : ¬Q^2∣m :=
+  not_squared om qp (by decide) (by decide) (by decide : Q∣B+1) (by decide) one
+
+theorem fixed_order {m : ℕ} (om : Odd m) (qp : Q.Prime) (one : AtMostOne m) (dv : Q∣m) :
+    ∃ p:ℕ, p.Prime ∧ p%3=2 ∧ p≠Q ∧ p∣B^m+1 ∧
+      orderOf (-(B:ZMod p))=Q ∧ 128*Q ∣ p-1 ∧ ¬p∣m := by
+  obtain ⟨p,pp,pr,pn,ps,ord,qdiv⟩ :=
+    layer_order om qp (by decide) (by decide) (by decide : Q∣B+1) (by decide) dv
+  have ub := Nat.le_of_dvd (show 0<p-1 by have := pp.two_le; omega) qdiv
+  have big : 30000<p := by norm_num [Q] at ub; omega
+  have binary : p∣2^(64*m)+1 := by simpa only [B,pow_mul] using ps
+  have dp := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H3_R2.direct_order_dvd
+    (k:=6) pp (by omega) (show 2^6∣64*m from dvd_mul_right _ _) binary
+  norm_num at dp
+  have per := (show Nat.Coprime 128 Q by decide).mul_dvd_of_dvd_of_dvd dp qdiv
+  have uniq : Unique m p := fun q qpr qr qs nq => one q p qpr pp qr pr qs ps nq pn
+  exact ⟨p,pp,pr,pn,ps,ord,per,no_self om pp big pn ps pr uniq⟩
+
+end F64FixedDepth
+#print axioms F64FixedDepth.fixed_not_squared
+#print axioms F64FixedDepth.fixed_order
+
+/- Dichotomy for the normalized binary seed. The fixed Fermat factor Q occurs
+to the first power when Q divides the index. The complementary prime then
+has odd valuation, and its exact order gives a modulus of 256 Q. -/
+
+namespace F64FixedParity
+open Finset F64BinarySuppliers F64GlobalValuation F64FixedDepth
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 (exists_prime_mod3)
+
+private theorem qeq (x : ℕ) {m : ℕ} (om : Odd m) : (x+1)*quotient x m=x^m+1 := by
+  apply Nat.mul_div_cancel'
+  simpa only [one_pow] using om.nat_add_dvd_pow_add_pow x 1
+
+private theorem odd_of_unique {t p:ℕ} (rt : t%3=2) (pp : p.Prime) (rp : p%3=2)
+    (one : ∀q:ℕ,q.Prime → q∣t → q%3=2 → q=p) : Odd (t.factorization p) := by
+  by_contra bad
+  obtain ⟨j,hj⟩ := Nat.not_odd_iff_even.mp bad
+  let u := t / p^(t.factorization p)
+  have de := Nat.ordProj_mul_ordCompl_eq_self t p
+  change p^(t.factorization p)*u=t at de
+  have sq : p^2%3=1 := by rw [Nat.pow_mod,rp]
+  have ep : p^(t.factorization p)%3=1 := by
+    rw [hj,←two_mul,pow_mul,Nat.pow_mod,sq,one_pow]
+    decide
+  have ur : u%3=2 := by
+    have eq := congrArg (fun n:ℕ=>n%3) de
+    change (p^(t.factorization p)*u)%3=t%3 at eq
+    rw [Nat.mul_mod,ep,one_mul,Nat.mod_mod,rt] at eq
+    exact eq
+  obtain ⟨q,qp,qu,qr⟩ := exists_prime_mod3 u ur
+  have eq := one q qp (qu.trans (de ▸ dvd_mul_left _ _)) qr
+  have pu : p∣u := by simpa only [eq] using qu
+  exact Nat.not_dvd_ordCompl pp (by omega : t≠0) pu
+
+private theorem on_layer {m p : ℕ} (om : Odd m) (qp : Q.Prime) (one : AtMostOne m)
+    (dv : Q∣m) (pp : p.Prime) (pr : p%3=2) (ps : p∣B^m+1) (pn : p≠Q) :
+    Odd ((quotient B m).factorization p) := by
+  let t := quotient B m
+  have split : (B+1)*t=B^m+1 := qeq B om
+  have nonzero : t≠0 := by intro h; rw [h,mul_zero] at split; omega
+  have mv : m.factorization Q=1 := by
+    have low := (qp.dvd_iff_one_le_factorization om.pos.ne').mp dv
+    have high := mt (qp.pow_dvd_iff_le_factorization om.pos.ne').mpr (fixed_not_squared om qp one)
+    omega
+  let _ : Fact Q.Prime := ⟨qp⟩
+  have lift := padicValNat.pow_add_pow (x:=B) (y:=1) (by decide : Odd Q)
+    (by decide : Q∣B+1) (by decide : ¬Q∣B) (n:=m) om
+  rw [one_pow,←split,padicValNat.mul (by decide : B+1≠0) nonzero] at lift
+  have tv : t.factorization Q=1 := by
+    rw [Nat.factorization_def _ qp] at mv ⊢
+    omega
+  let u := t/Q^(t.factorization Q)
+  have de := Nat.ordProj_mul_ordCompl_eq_self t Q
+  change Q^(t.factorization Q)*u=t at de
+  rw [tv,pow_one] at de
+  have tu : u∣t := de ▸ dvd_mul_left _ _
+  have nqu : ¬Q∣u := Nat.not_dvd_ordCompl qp nonzero
+  have ur : u%3=2 := by
+    have r := congrArg (fun k:ℕ=>k%3) split
+    change ((B+1)*t)%3=(B^m+1)%3 at r
+    have powr : B^m%3=1 := by rw [Nat.pow_mod,show B%3=1 by decide,one_pow]; decide
+    rw [Nat.mul_mod,show (B+1)%3=2 by decide,Nat.add_mod,powr] at r
+    have s := congrArg (fun k:ℕ=>k%3) de
+    change (Q*u)%3=t%3 at s
+    rw [Nat.mul_mod,show Q%3=2 by decide] at s
+    omega
+  have into : t∣B^m+1 := split ▸ dvd_mul_left _ _
+  have only (q:ℕ) (qpr:q.Prime) (qu:q∣u) (qr:q%3=2) : q=p :=
+    one q p qpr pp qr pr (qu.trans (tu.trans into)) ps (fun eq=>nqu (eq ▸ qu)) pn
+  have odd := odd_of_unique ur pp pr only
+  have un : u≠0 := by omega
+  have nod : ¬p∣Q := fun d=>pn ((Nat.prime_dvd_prime_iff_eq pp qp).mp d)
+  change Odd (t.factorization p)
+  rw [←de,Nat.factorization_mul qp.ne_zero un,Finsupp.add_apply,
+    Nat.factorization_eq_zero_of_not_dvd nod,zero_add]
+  exact odd
+
+theorem valuation_iff {m p : ℕ} (om : Odd m) (qp : Q.Prime) (one : AtMostOne m)
+    (pp : p.Prime) (pr : p%3=2) (ps : p∣B^m+1) (pn : p≠Q) :
+    Odd ((quotient B m).factorization p) ↔ Q∣m := by
+  refine ⟨?_,fun d=>on_layer om qp one d pp pr ps pn⟩
+  intro o
+  by_contra off
+  have uniq : Unique m p := fun q qpr qr qs nq => one q p qpr pp qr pr qs ps nq pn
+  exact (Nat.not_odd_iff_even.mpr (even_layer om pp pr uniq off)) o
+
+theorem fixed_branch {m : ℕ} (om : Odd m) (qp : Q.Prime) (one : AtMostOne m) (dv : Q∣m) :
+    ¬Q^2∣m ∧ ∃p:ℕ,p.Prime ∧ p%3=2 ∧ p≠Q ∧ p∣B^m+1 ∧ orderOf (-(B:ZMod p))=Q ∧
+      256*Q∣p-1 ∧ ¬p∣m ∧ Odd ((quotient B m).factorization p) := by
+  obtain ⟨p,pp,pr,pn,ps,ord,_,off⟩ := fixed_order om qp one dv
+  have hs : p∣2^(64*m)+1 := by simpa only [B,pow_mul] using ps
+  have per := (F64Order256.period pp om hs).2
+  have ord' : orderOf (-((2:ZMod p)^64))=Q := by simpa only [B,Nat.cast_pow,Nat.cast_ofNat] using ord
+  exact ⟨fixed_not_squared om qp one, p,pp,pr,pn,ps,ord,ord' ▸ per,off,
+    (valuation_iff om qp one pp pr ps pn).mpr dv⟩
+
+end F64FixedParity
+#print axioms F64FixedParity.valuation_iff
+#print axioms F64FixedParity.fixed_branch
+
+/- For odd index m coprime to 3,5,13,23,31,157, every prime factor of 2^(64m)+1
+is at least 46337. This includes primes in either nonzero residue class modulo 3. -/
+
+namespace F64DirectFloor
+open Finset
+
+def bad := 2*3*5*13*23*31*157
+private def period (k : ℕ) := k / k.gcd (bad^9)
+
+private theorem rows : (List.range 180).all (fun j =>
+    let k := j+1
+    decide (Odd (period k) ∧ k∣period k * bad^9 ∧
+      ¬(256*k+1)∣(2^64)^(period k)+1)) = true := by decide +kernel
+
+theorem clean {a m : ℕ} (om : Odd m) (shape : a=64*m) (no3 : ¬3∣a)
+    (no5 : ¬5∣a) (no13 : ¬13∣a) (no23 : ¬23∣a) (no31 : ¬31∣a)
+    (no157 : ¬157∣a) : m.Coprime bad := by
+  have cop {d : ℕ} (dp : d.Prime) (nd : ¬d∣a) : m.Coprime d :=
+    (dp.coprime_iff_not_dvd.mpr (fun dv => nd (shape ▸ dv.trans (dvd_mul_left _ _)))).symm
+  unfold bad
+  simp only [Nat.coprime_mul_iff_right]
+  exact ⟨⟨⟨⟨⟨⟨Nat.coprime_two_right.mpr om,cop (by decide) no3⟩,cop (by decide) no5⟩,
+    cop (by decide) no13⟩,cop (by decide) no23⟩,cop (by decide) no31⟩,cop (by decide) no157⟩
+
+theorem floor {m p : ℕ} (om : Odd m) (cop : m.Coprime bad)
+    (pp : p.Prime) (seed : p∣2^(64*m)+1) : 46337≤p := by
+  let x := -((2:ZMod p)^64)
+  let e := orderOf x
+  obtain ⟨em,full⟩ := F64Order256.period pp om seed
+  change e∣m at em
+  change 256*e∣p-1 at full
+  have d256 : 256∣p-1 := (dvd_mul_right 256 e).trans full
+  obtain ⟨k,hk⟩ := d256
+  have ep : p=256*k+1 := by have := pp.two_le; omega
+  have ek : e∣k := Nat.dvd_of_mul_dvd_mul_left (by decide : 0<256) (hk ▸ full)
+  by_contra! low
+  have kr : k-1<180 := by omega
+  have pos : k-1+1=k := by have := pp.two_le; omega
+  have row := of_decide_eq_true (List.all_eq_true.mp rows (k-1) (List.mem_range.mpr kr))
+  rw [pos,←ep] at row
+  obtain ⟨od,dv,exc⟩ := row
+  have cp := (cop.pow_right 9).of_dvd_left em
+  have ⟨j,hj⟩ : e∣period k := cp.dvd_of_dvd_mul_right (ek.trans dv)
+  have z : x^(period k)=1 := by rw [hj,pow_mul,pow_orderOf_eq_one,one_pow]
+  change (-((2:ZMod p)^64))^(period k)=1 at z
+  rw [od.neg_pow] at z
+  apply exc
+  apply (ZMod.natCast_eq_zero_iff _ p).mp
+  push_cast
+  linear_combination -z
+
+theorem mid_never {m : ℕ} (om : Odd m) : ¬137089∣2^(64*m)+1 := by
+  intro dv
+  obtain ⟨_,d⟩ := F64Order256.period (by norm_num1 : Nat.Prime 137089) om dv
+  exact (by decide : ¬256∣137089-1) ((dvd_mul_right 256 _).trans d)
+
+end F64DirectFloor
+#print axioms F64DirectFloor.floor
+#print axioms F64DirectFloor.mid_never
+
+/- Locate the fourth repeated odd prime using the two product bounds from the F6 branch. -/
+
+namespace F64SeedSupport
+open Finset
+abbrev Q : ℕ := 67280421310721
+abbrev M : ℕ := 137089
+
+private theorem upper {t p cutoff pmin : ℕ} (lp : pmin≤p) (hp : 0<pmin) (ht : 0<cutoff)
+    (bound : (1+5/(cutoff:ℚ))*((1+5/(pmin:ℚ))*((1+5/(Q:ℚ))*(1+5/(M:ℚ))))≤2501/2500)
+    (mass : 2501/2500 < (1+5/(t:ℚ))*((1+5/(p:ℚ))*((1+5/(Q:ℚ))*(1+5/(M:ℚ))))) :
+    t<cutoff := by
+  by_contra! high
+  apply (not_le_of_gt mass)
+  apply le_trans _ bound
+  gcongr
+
+private theorem lower {t p : ℕ} (dt : 128≤t) (dp : 46337≤p)
+    (mass : (((t:ℚ)+1)/(t-6)) * (((p:ℚ)+1)/(p-6) *
+      ((((Q:ℚ)+1)/(Q-6))*(((M:ℚ)+1)/(M-6)))) ≤ 2101/2097) : 3777≤t := by
+  by_contra! h
+  have ht : (6:ℚ)<t := by exact_mod_cast (by omega : 6<t)
+  have hp : (6:ℚ)<p := by exact_mod_cast (by omega : 6<p)
+  have wt : (3777:ℚ)/3770 ≤ ((t:ℚ)+1)/(t-6) := by
+    apply (le_div_iff₀ (by linarith : 0<(t:ℚ)-6)).2
+    have bound : (t:ℚ) ≤ 3776 := by exact_mod_cast (by omega : t≤3776)
+    linarith
+  have wp : 1≤((p:ℚ)+1)/(p-6) := by
+    apply (le_div_iff₀ (by linarith : 0<(p:ℚ)-6)).2
+    linarith
+  have low : (3777:ℚ)/3770 * (1 * ((((Q:ℚ)+1)/(Q-6))*(((M:ℚ)+1)/(M-6)))) ≤
+      (((t:ℚ)+1)/(t-6)) * (((p:ℚ)+1)/(p-6) * ((((Q:ℚ)+1)/(Q-6))*(((M:ℚ)+1)/(M-6)))) := by
+    exact mul_le_mul wt (mul_le_mul_of_nonneg_right wp (by norm_num [Q,M])) (by norm_num [Q,M])
+      (div_nonneg (by positivity) (by linarith))
+  exact (by norm_num [Q,M] : ¬(3777:ℚ)/3770 * (1 * ((((Q:ℚ)+1)/(Q-6))*(((M:ℚ)+1)/(M-6)))) ≤ 2101/2097)
+    (low.trans mass)
+
+/-- With a second direct prime p (of either residue class modulo 3), all other
+repeated odd primes belong to a fixed interval or are the two fixed Fermat-branch primes. -/
+theorem classify {m p : ℕ} {S : Finset ℕ} (om : Odd m) (cop : m.Coprime F64DirectFloor.bad)
+    (dom : ∀z∈S,z.Prime ∧ 128≤z) (four : S.card=4) (qm : Q∈S) (mm : M∈S)
+    (pm : p∈S) (np : p≠Q) (ps : p∣2^(64*m)+1)
+    (thin : ∏z∈S,(((z:ℚ)+1)/((z:ℚ)-6)) ≤ 2101/2097)
+    (thick : 2501/2500 < ∏z∈S,(1+5/(z:ℚ))) :
+    ∃t, S={t,p,Q,M} ∧ 3777≤t ∧ t≤19563 ∧ (10^9≤p → t≤13754) ∧
+       ∀r∈S, r∣2^(64*m)+1 → r=Q ∨ r=p := by
+  have pbig := F64DirectFloor.floor om cop (dom p pm).1 ps
+  have pM : p≠M := fun eq => F64DirectFloor.mid_never om (by simpa only [eq] using ps)
+  let U : Finset ℕ := {p,Q,M}
+  have card : U.card=3 := by simp [U,card_insert_of_notMem,np,pM,Q,M]
+  obtain ⟨t,tm,tu⟩ := exists_mem_notMem_of_card_lt_card (show U.card<S.card by omega)
+  have nt : t≠p ∧ t≠Q ∧ t≠M := by simpa [U] using tu
+  have sub : insert t U ⊆ S := by simpa [U,insert_subset_iff] using And.intro tm ⟨pm,qm,mm⟩
+  have eq : insert t U=S := eq_of_subset_of_card_le sub (by rw [card_insert_of_notMem tu,card,four])
+  have support : S={t,p,Q,M} := eq.symm
+  rw [support] at thin thick
+  simp only [prod_insert (by simpa using nt : t∉({p,Q,M}:Finset ℕ)),
+    prod_insert (by simp [np,pM] : p∉({Q,M}:Finset ℕ)),
+    prod_insert (by decide : Q∉({M}:Finset ℕ)),prod_singleton] at thin thick
+  have lo := lower (dom t tm).2 pbig thin
+  have hi := upper (pmin:=46337) (cutoff:=19564) pbig (by decide) (by decide) (by norm_num [Q,M]) thick
+  refine ⟨t,support,lo,by omega,fun high=>?_,?_⟩
+  · have up := upper (pmin:=10^9) (cutoff:=13755) high (by decide) (by decide) (by norm_num [Q,M]) thick
+    omega
+  · intro r hr rd
+    rw [support] at hr
+    simp only [mem_insert,mem_singleton] at hr
+    rcases hr with e|e|e|e
+    · subst r
+      have floor := F64DirectFloor.floor om cop (dom t tm).1 rd
+      omega
+    · exact Or.inr e
+    · exact Or.inl e
+    · exact False.elim (F64DirectFloor.mid_never om (by simpa only [e] using rd))
+
+end F64SeedSupport
+#print axioms F64SeedSupport.classify
+
+/- Consequences for the four-repeated-prime branch of the unitary-perfect equation. -/
+namespace F64UnitarySupport
+open Finset F64SeedSupport
+
+theorem arithmetic {n m : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+    (hS : ∀p,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (dom : ∀p∈S,128≤p)
+    (five : 5∣n) (no11 : ¬11∣n) (shape : padicValNat 2 n=64*m)
+    (ha : padicValNat 2 n%128=64) (qm : Q∈S) (mm : M∈S)
+    (thick : 2501/2500 < ∏z∈S,(1+5/(z:ℚ))) (four : S.card=4)
+    (no3 : ¬3∣padicValNat 2 n) (no13 : ¬13∣padicValNat 2 n) (no23 : ¬23∣padicValNat 2 n) :
+    Odd m ∧ m.Coprime F64DirectFloor.bad ∧
+    (∀p : ℕ,p.Prime → p∣2^(64*m)+1 → 46337≤p) ∧ F64FixedDepth.AtMostOne m := by
+  have notFive : ¬5≤S.card := by omega
+  have no31 (dv : 31∣padicValNat 2 n) := notFive (F64ThirtyOne.fifth hn hS dom five no11 ha qm mm dv).1
+  have excluded (d b : ℕ) (it : (d,b)∈F64CofactorBudget.table) (dv : d∣padicValNat 2 n) :=
+    notFive (F64CofactorBudget.large_support hn hS dom five ha qm mm thick it dv)
+  have no5 := excluded 5 286721 (by decide)
+  have no157 := excluded 157 40193 (by decide)
+  have om : Odd m := Nat.odd_iff.mpr (by omega)
+  have cop := F64DirectFloor.clean om shape no3 no5 no13 no23 no31 no157
+  refine ⟨om,cop,fun _ pp ps=>F64DirectFloor.floor om cop pp ps,?_⟩
+  intro p q pp qp pr qr ps qs pn qn
+  have full : (F64BinarySuppliers.B)^m+1=2^(padicValNat 2 n)+1 := by rw [shape,pow_mul]
+  exact (F64BinarySuppliers.at_most_one hn hS dom five ha qm mm thick four.le no5 no13 no23 no31
+    pp qp pr qr (full ▸ ps) (full ▸ qs) pn qn).1
+
+theorem support {n m r : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+    (hS : ∀p,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (dom : ∀p∈S,128≤p)
+    (five : 5∣n) (no11 : ¬11∣n) (shape : padicValNat 2 n=64*m)
+    (ha : padicValNat 2 n%128=64) (qm : Q∈S) (mm : M∈S)
+    (thick : 2501/2500 < ∏z∈S,(1+5/(z:ℚ))) (four : S.card=4)
+    (no3 : ¬3∣padicValNat 2 n) (no13 : ¬13∣padicValNat 2 n) (no23 : ¬23∣padicValNat 2 n)
+    (cap : ∏z∈S,(((z:ℚ)+1)/((z:ℚ)-2-S.card))≤2101/2097)
+    (rs : r∈S) (rd : r∣2^(padicValNat 2 n)+1) (nr : r≠Q) :
+    46337≤r ∧ ∃t, S={t,r,Q,M} ∧ 3777≤t ∧ t≤19563 ∧ (10^9≤r → t≤13754) ∧
+      ∀p∈S,p∣2^(padicValNat 2 n)+1 → p=Q ∨ p=r := by
+  obtain ⟨om,cop,all,_⟩ := arithmetic hn hS dom five no11 shape ha qm mm thick four no3 no13 no23
+  rw [shape] at rd ⊢
+  have cap' : ∏z∈S,(((z:ℚ)+1)/((z:ℚ)-6))≤2101/2097 := by
+    simpa only [four,Nat.cast_ofNat,sub_sub,show (2:ℚ)+4=6 by norm_num] using cap
+  exact ⟨all r ((hS r).mp rs).1 rd,F64SeedSupport.classify om cop
+    (fun p hp=>⟨((hS p).mp hp).1,dom p hp⟩) four qm mm rs nr rd cap' thick⟩
+
+end F64UnitarySupport
+#print axioms F64UnitarySupport.arithmetic
+#print axioms F64UnitarySupport.support
+
+/- @AlfredMelson's reduction 349fbeca3b, especially fresh_prime and
+many_prime_divisors, established that each successive p-th power creates a
+new 2 mod 3 prime in the binary seed. The present argument identifies the
+exact order of every such witness. In the F64 branch, 5 forces all these
+witnesses to repeat even though 3 divides n. The lower product bound forces
+a further repeated prime distinct from 137089 and from the entire tower. -/
+
+namespace F64FixedTower
+open Finset F64BinarySuppliers F64GlobalValuation
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 (facts)
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1.Erdos1052C7 (setup7)
+
+theorem at_layer {b t m : ℕ} (tp : t.Prime) (ot : Odd t) (rt : t%3=2)
+    (tb : t∣b+1) (rb : b%3=1) (om : Odd m) (j : ℕ) (dj : t^(j+1)∣m) :
+    ∃p:ℕ,p.Prime ∧ p%3=2 ∧ t<p ∧ p∣b^m+1 ∧ orderOf (-(b:ZMod p))=t^(j+1) := by
+  let x := b^(t^j)
+  have oj := ot.pow (n:=j)
+  have tx : t∣x+1 := tb.trans (by simpa only [one_pow,x] using oj.nat_add_dvd_pow_add_pow b 1)
+  have rx : x%3=1 := by dsimp [x]; rw [Nat.pow_mod,rb,one_pow]; decide
+  obtain ⟨p,pp,pr,_,new,ord,period⟩ := F64FixedDepth.layer_order (m:=t) ot tp ot rt tx rx (dvd_refl t)
+  have lb := Nat.le_of_dvd (show 0<p-1 by have := pp.two_le; omega) period
+  let g := -(b:ZMod p)
+  have collapse : g^(t^j)=-(x:ZMod p) := by simp only [g,x,oj.neg_pow,Nat.cast_pow]
+  have early : ¬g^(t^j)=1 := by
+    intro h
+    rw [←collapse,h,orderOf_one] at ord
+    exact tp.ne_one ord.symm
+  have full : g^(t^(j+1))=1 := by
+    rw [pow_succ t j,pow_mul,collapse,←ord]
+    exact pow_orderOf_eq_one _
+  let _ : Fact t.Prime := ⟨tp⟩
+  have e := orderOf_eq_prime_pow (p:=t) (n:=j) early full
+  obtain ⟨k,mk⟩ := dj
+  have ok := (Nat.odd_mul.mp (mk ▸ om)).2
+  have ps : p∣b^m+1 := by
+    rw [mk,pow_mul]
+    apply Dvd.dvd.trans _ (by simpa only [one_pow] using ok.nat_add_dvd_pow_add_pow (b^(t^(j+1))) 1)
+    simpa only [x,pow_succ t j,pow_mul] using new
+  exact ⟨p,pp,pr,by omega,ps,e⟩
+
+private theorem extra {S:Finset ℕ} (mid : 137089∈S) (cap : S.card≤20)
+    (thick : 2501/2500 < ∏z∈S,(1+5/(z:ℚ))) : ∃z∈S,z≠137089 ∧ z<Q := by
+  by_contra! no
+  let w : ℕ→ℚ := fun z=>1+5/z
+  have sm (z : ℕ) (hz : z∈S.erase 137089) : w z ≤ 1+5/(1000000:ℚ) := by
+    have big := no z (mem_erase.mp hz).2 (mem_erase.mp hz).1
+    have low : 1000000≤z := by norm_num [Q] at big; omega
+    dsimp [w]
+    gcongr
+    exact_mod_cast low
+  have ex := prod_le_prod (f:=w) (fun i _=>by dsimp [w]; positivity) sm
+  rw [prod_const] at ex
+  have exp : (S.erase 137089).card ≤ 20 := (card_le_card (erase_subset _ _)).trans cap
+  have tail := ex.trans (pow_le_pow_right₀ (by norm_num : (1:ℚ)≤1+5/1000000) exp)
+  change 2501/2500 < ∏z∈S,w z at thick
+  rw [←prod_erase_mul S w mid] at thick
+  have term : w 137089 = 1+5/(137089:ℚ) := rfl
+  rw [term] at thick
+  have total := mul_le_mul_of_nonneg_right tail (by norm_num : 0≤1+5/(137089:ℚ))
+  exact (not_lt_of_ge (total.trans (by norm_num))) thick
+
+theorem support_bound {n m k : ℕ} {S : Finset ℕ}
+    (hn : Erdos1052.IsUnitaryPerfect n) (hS : ∀p,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n)
+    (dom : ∀p∈S,128≤p) (five : 5∣n) (shape : padicValNat 2 n=64*m) (om : Odd m)
+    (big : Q∈S) (mid : 137089∈S) (cap : S.card≤20)
+    (thick : 2501/2500 < ∏z∈S,(1+5/(z:ℚ))) (dv : Q^k∣m) : k+3≤S.card := by
+  classical
+  have qp := ((hS Q).mp big).1
+  have two : 2∣n := dvd_of_one_le_padicValNat (show 1≤padicValNat 2 n by have := om.pos; omega)
+  obtain ⟨K,K',P,hP,hK,_,_,bal,mem⟩ := setup7 hn hS two
+  obtain ⟨_,S5,S2,_,_,_,_,_⟩ := facts hP hK bal
+  have small (p : ℕ) (lt : p<128) : p∉S := fun h => (Nat.not_le.mpr lt) (dom p h)
+  have m5 := (mem 5).mpr ⟨by norm_num,by decide,five,small _ (by decide)⟩
+  have rows (j : Fin k) : ∃p:ℕ,p∈S ∧ Q<p ∧ orderOf (-(B:ZMod p))=Q^(j.val+1) := by
+    have dj := (pow_dvd_pow Q (show j.val+1≤k by omega)).trans dv
+    obtain ⟨p,pp,pr,lb,ps,ord⟩ := at_layer qp (by decide) (by decide)
+      (by decide : Q∣B+1) (by decide) om j.val dj
+    have ht : 5<p := by dsimp [Q] at lb; omega
+    have seed : p∣2^padicValNat 2 n+1 := by simpa only [shape,pow_mul,B] using ps
+    have rep : p∈S := by
+      by_contra out
+      have same := S2 3 (by norm_num) (by decide) (small _ (by decide)) p (S5 p pp (by omega) out seed)
+        5 m5 (by omega) (by decide)
+      omega
+    exact ⟨p,rep,lb,ord⟩
+  choose f member lb order using rows
+  have inj : Function.Injective f := by
+    intro i j eq
+    have old := order i
+    rw [eq] at old
+    have eqpow : Q^(i.val+1)=Q^(j.val+1) := old.symm.trans (order j)
+    have ex := (pow_right_injective₀ qp.pos qp.ne_one) eqpow
+    exact Fin.ext (by omega)
+  let A := univ.image f
+  have sz : A.card=k := by simp [A,card_image_of_injective _ inj]
+  have sub : A⊆S := by
+    intro a memA
+    obtain ⟨i,_,rfl⟩ := mem_image.mp memA
+    exact member i
+  have hi {a : ℕ} (memA : a∈A) : Q<a := by
+    obtain ⟨i,_,rfl⟩ := mem_image.mp memA
+    exact lb i
+  obtain ⟨u,us,um,uq⟩ := extra mid cap thick
+  have un : u∉A := fun h=>(not_lt_of_ge uq.le) (hi h)
+  have qn : Q∉A := fun h=>(lt_irrefl _) (hi h)
+  have mn : 137089∉A := fun h=>(by decide : ¬Q<137089) (hi h)
+  have qu : Q≠u := uq.ne'
+  have mq : (137089:ℕ)≠Q := by decide
+  have Tsub : insert 137089 (insert Q (insert u A)) ⊆ S :=
+    insert_subset mid (insert_subset big (insert_subset us sub))
+  have card := card_le_card Tsub
+  simpa [card_insert_of_notMem,un,qn,mn,qu,um.symm,mq,sz,Nat.add_assoc] using card
+
+theorem valuation_bound {n m : ℕ} {S : Finset ℕ}
+    (hn : Erdos1052.IsUnitaryPerfect n) (hS : ∀p,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n)
+    (dom : ∀p∈S,128≤p) (five : 5∣n) (shape : padicValNat 2 n=64*m) (om : Odd m)
+    (big : Q∈S) (mid : 137089∈S) (cap : S.card≤20)
+    (thick : 2501/2500 < ∏z∈S,(1+5/(z:ℚ))) :
+    m.factorization Q+3≤S.card ∧ m.factorization Q≤17 := by
+  have h := support_bound hn hS dom five shape om big mid cap thick (Nat.ordProj_dvd m Q)
+  exact ⟨h,by omega⟩
+
+end F64FixedTower
+#print axioms F64FixedTower.at_layer
+#print axioms F64FixedTower.support_bound
+#print axioms F64FixedTower.valuation_bound
