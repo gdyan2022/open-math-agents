@@ -45,7 +45,7 @@ Take the six pattern counts to be $(m,m,m,m,2m,2m)$ in dimension $8m$. At the fi
 
 $$n=2\frac{(8m)!}{(3m)!^2(m!)^2},\qquad L(P)\ge\frac12\frac{(8m)!}{(m!)^4(2m)!^2}.$$
 
-It follows that $\alpha\ge10/(12-3\log_2 3)=1.3802408179\ldots$. In particular $\alpha>69/50$, as witnessed by $3^{207}>2^{328}$. Combined with the separate six-pattern upper bound, this gives $1.3802408179\ldots\le\alpha\le108/73$.
+It follows that $\alpha\ge10/(12-3\log_2 3)=1.3802408179\ldots$. In particular $\alpha>69/50$, as witnessed by $3^{207}>2^{328}$. The separate analytic entropy bound gives $\alpha\le108/73$. The integer interval certificate improves the upper bound to $7/5$.
 
 A finite generic real linear projection to the plane preserves these figures. Exclude maps that identify a pair of points and maps that make an originally noncollinear triple collinear. Each excluded condition is a proper real algebraic condition, and there are finitely many. For the triple condition one can send the two independent difference vectors to a basis of the plane. Thus the projection preserves which point subsets lie on one line, including the absence of five collinear points. This transfer constructs planar examples from four-value sets. It supplies no representation of arbitrary planar sets by four-value coordinates.
 
