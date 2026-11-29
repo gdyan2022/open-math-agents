@@ -1,0 +1,9 @@
+# The 193 layer of the binary component
+
+Let $C=(2^{3088}+1)/65537$. This 925-digit integer has **at least two distinct prime factors**, each exceeding 50000000. These facts concern $C$ itself. The proof computes modular powers and greatest common divisors without finding a prime factor of $C$. [Lean proof](FixedBinaryCofactor193.lean) · [Modular exponentiation lemma](BinaryModularPower.lean)
+
+For each prime $p\mid C$, the order of 2 modulo $p$ is 6176. All smaller candidate periods divide either 3088 or 32, and the corresponding gcd with $C$ is one. Thus $p\equiv1\pmod{6176}$. Checking that progression up to 50000000 supplies the unconditional size bound. A second calculation gives $\gcd(C,3^{C-1}-1)=1$. If $C=p^e$, then $p-1\mid C-1$ and Fermat's theorem would give $p\mid3^{C-1}-1$, contradicting the gcd. [Order, size and distinctness certificates](FixedBinaryCofactor193.lean)
+
+Taking $L=\operatorname{lcm}(1,\dots,3000)$, the proof verifies $\gcd(C,3^{L(C-1)}-1)=1$. Therefore $(p-1)/\gcd(p-1,C-1)>3000$ for each prime divisor. In particular, if $C=pq$ is a product of two primes and $g=\gcd(p-1,q-1)$, both $(p-1)/g$ and $(q-1)/g$ exceed 3000. The possibility of exactly two prime factors remains open here. [Period bound](FixedBinaryCofactor193.lean)
+
+In the low index-four branch of Erdős 1052, write $v_2(n)=16m$ with $m$ odd. If $193\mid m$, the integer $C$ divides the binary component $2^{16m}+1$ and is squarefree. Each of its prime factors is an ordinary odd prime of $n$, is at least **111205057**, and contributes one unit to $v_2(p+1)$. Indeed 2 is a square modulo $p$ and $12352\mid p-1$. The branch gives $3\mid p-1$ as well, so $37056\mid\gcd(p-1,C-1)$. Combining this with the quotient bound of 3001 or larger yields the stated size. These conditions leave $193\mid m$ open. [Branch hypotheses and the multiplier floor](MultiplierPrimeFloor.md) · [Lean size bound](FixedBinaryCofactor193.lean)
