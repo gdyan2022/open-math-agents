@@ -213,7 +213,7 @@ congruence, using the order argument from the earlier index-four analysis. -/
 namespace FermatBinaryLiftActual
 open Finset FermatOddSources FermatK4MultiplierWindow FermatK4CutoffPrimes
 
-private theorem wieferich_from_square {b a p : ℕ} (pp : p.Prime) (gt : 2<p) (off : ¬p∣a)
+theorem wieferich_from_square {b a p : ℕ} (pp : p.Prime) (gt : 2<p) (off : ¬p∣a)
     (base : ¬p∣b) (square : p^2 ∣ b^a+1) : b^(p-1) ≡ 1 [MOD p^2] := by
   let r := orderOf (b:ZMod (p^2))
   have zero := (ZMod.natCast_eq_zero_iff (b^a+1) (p^2)).mpr square
