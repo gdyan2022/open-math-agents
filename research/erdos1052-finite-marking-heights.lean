@@ -6,6 +6,13 @@ import Mathlib
 
 /-!
 
+In the exponent-764 branch, reserving a positive contribution from (3^764+1)/82
+gives a joint family of at most 30 eligible divisors. Including the eligible
+prime powers, the total number of prime factors of the odd index m, counted
+with multiplicity, is at most 17, 11, or 7 when there are respectively two,
+three, or four distinct prime factors. The limits hold for the unitary-perfect
+hypotheses and the finite marking model.
+
 All squarefree divisors of m and all divisors p^a q^b with distinct primes and
 a,b positive belong to one family of at most 31 eligible cyclotomic indices.
 The intersection for each unordered pair consists of pq. The prime-power
@@ -3842,3 +3849,457 @@ end PairMultiplicityBounds
 #print axioms PairMultiplicityBounds.excess_bound
 #print axioms PairMultiplicityBounds.unitary_limits
 #print axioms PairMultiplicityBounds.marking_limits
+
+/- The cofactor (3^764+1)/82 consumes at least five units of the combined
+ternary and marked-prime weight. This lowers PricedDivisors.family_card
+from 31 to 30 in the exponent-764 branch. We use the closed-support
+identity of DistinctStageInventory and the smooth-successor estimates from
+ScarceMillion and ChargedSmoothTail. -/
+
+namespace CofactorFamily30
+open FixedThreeForest Finset FiniteEight PricedDivisors
+
+def C : ℕ := (3^764+1)/82
+private theorem splitC : 3^764+1=82*C := by decide +kernel
+private theorem posC : 0<C := by decide +kernel
+private def level (c : ℕ) : ℕ := [1205,1203,1202,1200,1199][c]!
+
+private theorem cuts : ∀i:Fin 5,2^(level i.val-1)*3^i.val < C ∧
+    PricedDivisors.tail*PricedDivisors.step^i.val*C < (2:ℚ)^(level i.val)*3^i.val := by decide +kernel
+
+theorem cofactor_price {W} (h : Rules W)
+    (simple : ∀p,p.Prime → 5≤p → W p C≤1) :
+    5≤W 3 C+52*(∑p∈marks,W p C) := by
+  classical
+  obtain ⟨P,pr,bal⟩ := DistinctStageInventory.closed h posC simple
+  by_cases hit : ∃p∈P,p∈marks
+  · obtain ⟨p,hp,inside⟩ := hit
+    have s := single_le_sum (f:=fun q=>W q C) (fun _ _=>Nat.zero_le _) inside
+    have seen := (pr p hp).2.2
+    omega
+  have far (q : ℕ) (hq : q∈P) (smooth : ChargedSmoothTail.smoothSuccessor q) : 2591≤q := by
+    by_contra! small
+    have qin:=ScarceMillion.small_complete (pr q hq).1 (pr q hq).2.1 (by omega) (fun p hp=>
+      smooth p (Nat.prime_of_mem_primeFactors hp) (Nat.dvd_of_mem_primeFactors hp))
+    have list : ∀q∈ScarceMillion.allSmooth,q<2591 → q∈marks := by decide +kernel
+    exact hit ⟨q,hq,list q qin small⟩
+  have weight : ChargedSmoothTail.weight 2591=PricedDivisors.step := by
+    norm_num [ChargedSmoothTail.weight,PricedDivisors.step,SquareIndex.step]
+  let t:=W 2 C
+  let c:=W 3 C
+  have mass : C≤2^t*3^c := mass_ge h posC
+  have ub:=ChargedSmoothTail.cutoff posC (fun p hp=>⟨(pr p hp).1,(pr p hp).2.1⟩) bal (by decide : 128≤2591) far
+  have up := (div_le_iff₀ (by exact_mod_cast posC : (0:ℚ)<C)).mp ub
+  push_cast at up
+  rw [weight] at up
+  change (2:ℚ)^t*3^c ≤ PricedDivisors.tail*PricedDivisors.step^c*C at up
+  suffices 5≤c by change 5≤c+_; omega
+  by_contra! low
+  obtain ⟨prior,sep⟩ := cuts ⟨c,low⟩
+  change 2^(level c-1)*3^c < C at prior
+  change PricedDivisors.tail*PricedDivisors.step^c*C < (2:ℚ)^(level c)*3^c at sep
+  have ht : level c≤t := by
+    by_contra! rev
+    have le := Nat.pow_le_pow_right (by decide : 0<2) (show t≤level c-1 by omega)
+    exact (not_lt_of_ge (mass.trans (Nat.mul_le_mul_right _ le))) prior
+  have le := pow_le_pow_right₀ (by norm_num : (1:ℚ)≤2) ht
+  exact (not_lt_of_ge ((mul_le_mul_of_nonneg_right le (by positivity : 0≤(3:ℚ)^c)).trans up)) sep
+
+private theorem marks82 {W} (h : Rules W) : 1≤W 3 82 ∧ 1≤W 7 82 := by
+  have self7 := h.shift 7 7 (by decide) (by decide)
+  have self3 := h.three 3
+  have via (p : ℕ) (div : p∣42) (self : 1≤W p p) : 1≤W p 82 := by
+    have v:=weight_mono h p (by decide : 42≠0) div
+    have q:=h.shift p 41 (by decide) (by decide)
+    have r:=weight_mono h p (by decide : 82≠0) (by decide : 41∣82)
+    change W p 41=W p 42+_ at q
+    omega
+  exact ⟨via 3 (by decide) (by simpa using self3.ge),via 7 (by decide) (by simp at self7; omega)⟩
+
+theorem family_card {W} (h : Rules W) {m : ℕ} (hm : Odd m)
+    (ternary : W 3 (256^m+1)+W 3 (3^764+1)≤764)
+    (simple : ∀p,p.Prime → 5≤p → W p (256^m+1)+W p (3^764+1)≤1)
+    (S : Finset ℕ) (belongs : S⊆m.divisors)
+    (each : ∀d∈S,(∀p,p.Prime → 5≤p → W p (block d)≤1) →
+      53≤W 3 (block d)+52*(∑p∈marks,W p (block d))) : S.card≤30 := by
+  classical
+  let A:=256^m+1
+  let D:=m.divisors
+  let V (x : ℕ):=W 3 x+52*(∑p∈marks,W p x)
+  have mul (x y : ℕ) (hx:x≠0) (hy:y≠0) : V (x*y)=V x+V y := by
+    simp only [V,h.mult _ _ _ hx hy,sum_add_distrib,Nat.mul_add]
+    omega
+  have product : (∏d∈D,block d)=A := SquareIndexRange.block_product 256 hm
+  have ap : A≠0 := by dsimp only [A]; positivity
+  have bp (d : ℕ) (hd : d∈D) : block d≠0 :=
+    Finset.prod_ne_zero_iff.mp (product.symm ▸ ap) d hd
+  have dvd (d : ℕ) (hd : d∈D) : block d∣A := product ▸ dvd_prod_of_mem _ hd
+  have add (T : Finset ℕ) (sub : T⊆D) : V (∏d∈T,block d)=∑d∈T,V (block d) := by
+    induction T using Finset.induction_on with
+    | empty => have v:=mul 1 1 (by decide) (by decide); simp at v ⊢; omega
+    | insert d T off ih =>
+      have inc := fun q (hq:q∈T)=>sub (mem_insert_of_mem hq)
+      rw [prod_insert off,sum_insert off,mul _ _ (bp d (sub (mem_insert_self ..)))
+        (prod_ne_zero_iff.mpr (fun q hq=>bp q (inc q hq))),ih inc]
+  have priced (d : ℕ) (sd : d∈S) : 53≤V (block d) := by
+    exact each d sd (fun p pr lb=>(weight_mono h p ap (dvd d (belongs sd))).trans
+      ((Nat.le_add_right _ _).trans (simple p pr lb)))
+  have sum:=sum_le_sum priced
+  rw [sum_const,smul_eq_mul] at sum
+  have le:=sum_le_sum_of_subset (f:=fun d=>V (block d)) belongs
+  have total:=add D (fun _ i=>i)
+  rw [product] at total
+  have pay : S.card*53≤V A := sum.trans (le.trans_eq total.symm)
+  have weight (p : ℕ) : W p (3^764+1)=W p 82+W p C := by
+    rw [splitC,h.mult p 82 C (by decide) posC.ne']
+  have primes : ∀p∈marks,p.Prime ∧ 5≤p := by decide +kernel
+  have single (p:ℕ) (pp:p.Prime) (lb:5≤p) : W p A+W p 82+W p C≤1 := by
+    have v := simple p pp lb
+    rw [weight] at v
+    change W p A+_≤1 at v
+    omega
+  have sumcap:=sum_le_sum (s:=marks) (fun p hp=>single p (primes p hp).1 (primes p hp).2)
+  rw [sum_add_distrib,sum_add_distrib,sum_const,smul_eq_mul,mul_one,show marks.card=18 by decide] at sumcap
+  have s7:=single_le_sum (f:=fun q=>W q 82) (fun _ _=>Nat.zero_le _) (by decide : 7∈marks)
+  have ⟨w3,w7⟩:=marks82 h
+  have price:=cofactor_price h (fun p pp lb=>by have :=single p pp lb; omega)
+  rw [weight] at ternary
+  change W 3 A+_≤764 at ternary
+  change S.card*53≤W 3 A+52*(∑p∈marks,W p A) at pay
+  omega
+
+end CofactorFamily30
+#print axioms CofactorFamily30.cofactor_price
+#print axioms CofactorFamily30.family_card
+
+/- Count three sets of priced cyclotomic indices simultaneously: the
+squarefree divisors, all two-prime rectangles from AllPairIndexBudget, and
+the prime powers counted by DistinctStageInventory. The latter intersect
+the squarefree family only at primes and never intersect a rectangle. -/
+
+namespace JointStageBudget
+open FixedThreeForest FiniteEight Finset PairIndexBudget AllPairIndexBudget Polynomial
+
+def stageIndex (i : DistinctStageInventory.Stage) := i.1^(i.2+1)
+
+private theorem stage_radical {p:ℕ} (pp : p.Prime) (j : ℕ) :
+    UniqueFactorizationMonoid.radical (p^(j+1))=p := by
+  rw [Nat.radical_eq_prod_primeFactors,Nat.primeFactors_pow _ (by omega),pp.primeFactors]
+  simp
+
+private theorem stage_price {W} (h : Rules W) {p:ℕ} (pp:p.Prime) (op:Odd p) (j : ℕ)
+    (bad : ¬(8*p^j+1).Prime)
+    (simple : ∀s,s.Prime → 5 ≤ s → W s (SquareIndex.block (p^(j+1)))≤1) :
+    53 ≤ W 3 (SquareIndex.block (p^(j+1)))+
+      52*∑s∈SquareIndex.marks,W s (SquareIndex.block (p^(j+1))) := by
+  have sub := PairIndexTransport.negative_radical (op.pow (n:=j+1)) (256:ℤ)
+  have divide : p^(j+1)/p=p^j := by rw [pow_succ,Nat.mul_div_cancel _ pp.pos]
+  rw [stage_radical pp j,divide] at sub
+  have base : (256:ℤ)^(p^j) = ((2^(8*p^j) : ℕ):ℤ) := by
+    push_cast
+    exact (pow_mul (2:ℤ) 8 (p^j)).symm
+  rw [base] at sub
+  have same := congrArg Int.natAbs sub
+  change SquareIndex.block (p^(j+1))=((cyclotomic p ℤ).eval (-((2^(8*p^j):ℕ):ℤ))).natAbs at same
+  rw [same] at simple ⊢
+  have positive : 0<p^j := Nat.pow_pos pp.pos
+  exact PricedDivisors.eval_price h (by omega : 8≤8*p^j) op pp.squarefree (Or.inr bad) simple
+
+private theorem stage_inj (m : ℕ) : Set.InjOn stageIndex (DistinctStageInventory.indices m) := by
+  intro i hi j hj eq
+  obtain ⟨pi,_⟩:=mem_sigma.mp hi
+  obtain ⟨qj,_⟩:=mem_sigma.mp hj
+  have pp:=Nat.prime_of_mem_primeFactors pi
+  have qp:=Nat.prime_of_mem_primeFactors qj
+  have rad:=congrArg UniqueFactorizationMonoid.radical eq
+  change UniqueFactorizationMonoid.radical (i.1^(i.2+1))=UniqueFactorizationMonoid.radical (j.1^(j.2+1)) at rad
+  rw [stage_radical pp,stage_radical qp] at rad
+  obtain ⟨p,a⟩:=i
+  obtain ⟨q,b⟩:=j
+  change p=q at rad
+  subst q
+  change p^(a+1)=p^(b+1) at eq
+  have ex := (pow_right_injective₀ pp.pos pp.ne_one) eq
+  have hab : a=b := by omega
+  subst b
+  rfl
+
+private theorem pair_mem {m : ℕ} {a : ℕ × ℕ} :
+    a ∈ pairs m ↔ a.1 ∈ m.primeFactors ∧ a.2 ∈ m.primeFactors ∧ a.1 < a.2 := by
+  simp [pairs, and_assoc]
+
+private def rectangle (m : ℕ) (a : ℕ × ℕ) :=
+  ((range (m.factorization a.1)) ×ˢ (range (m.factorization a.2))).image (index a.1 a.2)
+
+private theorem prime_data {m : ℕ} {a : ℕ × ℕ} (ha : a ∈ pairs m) :
+    a.1.Prime ∧ a.2.Prime ∧ a.1 ≠ a.2 := by
+  obtain ⟨hp,hq,lt⟩ := pair_mem.mp ha
+  exact ⟨Nat.prime_of_mem_primeFactors hp,Nat.prime_of_mem_primeFactors hq,lt.ne⟩
+
+private theorem rectangle_card {m : ℕ} {a : ℕ × ℕ} (pair : a ∈ pairs m) :
+    (rectangle m a).card = m.factorization a.1 * m.factorization a.2 := by
+  obtain ⟨pp,pq,ne⟩ := prime_data pair
+  have inj : Function.Injective (index a.1 a.2) := by
+    intro x y h
+    obtain ⟨xp,xq⟩ := index_val pp pq ne x
+    obtain ⟨yp,yq⟩ := index_val pp pq ne y
+    rw [h] at xp xq
+    exact Prod.ext (by omega) (by omega)
+  simp [rectangle,card_image_of_injective _ inj]
+
+private theorem rectangle_subset {m : ℕ} (hm : m ≠ 0) {a : ℕ × ℕ} (pair : a ∈ pairs m) :
+    rectangle m a ⊆ m.divisors := by
+  obtain ⟨pp,pq,ne⟩ := prime_data pair
+  intro t ht
+  obtain ⟨v,hv,rfl⟩ := mem_image.mp ht
+  obtain ⟨hp,hq⟩ := mem_product.mp hv
+  have dp := (pp.pow_dvd_iff_le_factorization hm).mpr (Nat.succ_le_of_lt (mem_range.mp hp))
+  have dq := (pq.pow_dvd_iff_le_factorization hm).mpr (Nat.succ_le_of_lt (mem_range.mp hq))
+  have cop := (Nat.coprime_primes pp pq).mpr ne
+  exact Nat.mem_divisors.mpr ⟨((cop.pow_left _).pow_right _).mul_dvd_of_dvd_of_dvd dp dq, hm⟩
+
+private theorem root_eq {m t : ℕ} {a : ℕ × ℕ} (pair : a ∈ pairs m)
+    (ht : t ∈ rectangle m a) : UniqueFactorizationMonoid.radical t = a.1*a.2 := by
+  obtain ⟨v,_,rfl⟩ := mem_image.mp ht
+  obtain ⟨pp,pq,ne⟩ := prime_data pair
+  exact (PairIndexTransport.two_prime_index (j := v.1) (k := v.2) pp pq ne).1
+
+private theorem same_pair {m t : ℕ} {a b : ℕ × ℕ} (ha : a ∈ pairs m) (hb : b ∈ pairs m)
+    (hta : t ∈ rectangle m a) (htb : t ∈ rectangle m b) : a=b := by
+  have eq := (root_eq ha hta).symm.trans (root_eq hb htb)
+  obtain ⟨ap,aq,_⟩ := prime_data ha
+  obtain ⟨bp,bq,_⟩ := prime_data hb
+  have first (r : ℕ) (pr : r.Prime) (dv : r ∣ a.1*a.2) : r=b.1 ∨ r=b.2 := by
+    rw [eq] at dv
+    rcases pr.dvd_mul.mp dv with d|d
+    · exact Or.inl ((Nat.prime_dvd_prime_iff_eq pr bp).mp d)
+    · exact Or.inr ((Nat.prime_dvd_prime_iff_eq pr bq).mp d)
+  have aa := first a.1 ap (dvd_mul_right _ _)
+  have bb := first a.2 aq (dvd_mul_left _ _)
+  have al := (pair_mem.mp ha).2.2
+  have bl := (pair_mem.mp hb).2.2
+  exact Prod.ext (by omega) (by omega)
+
+/-- A sum over unordered pairs; the strict order keeps each support once. -/
+theorem family_with_stages {W} (h : Rules W) {m : ℕ} (hm : Odd m)
+    (th : W 3 (256^m+1) + W 3 (3^764+1) ≤ 764)
+    (simple : ∀ p, p.Prime → 5 ≤ p → W p (256^m+1) + W p (3^764+1) ≤ 1) :
+    2^m.primeFactors.card +
+      (∑ a ∈ pairs m, m.factorization a.1 * m.factorization a.2) +
+      (∑p∈m.primeFactors,stages p (m.factorization p)) ≤ 30 + (pairs m).card + m.primeFactors.card := by
+  classical
+  let R := (pairs m).biUnion (rectangle m)
+  let S := m.divisors.filter Squarefree
+  have disjoint : ((pairs m) : Set (ℕ × ℕ)).PairwiseDisjoint (rectangle m) := by
+    intro a ha b hb ne
+    exact Finset.disjoint_left.mpr (fun _ atA atB => ne (same_pair ha hb atA atB))
+  have rc : R.card = ∑ a ∈ pairs m, m.factorization a.1 * m.factorization a.2 := by
+    rw [show R = (pairs m).biUnion (rectangle m) from rfl, card_biUnion disjoint]
+    exact sum_congr rfl (fun _ ha => rectangle_card ha)
+  have sc : S.card = 2^m.primeFactors.card := by
+    have v := congrArg Multiset.card (Nat.divisors_filter_squarefree hm.pos.ne')
+    simpa only [Multiset.card_map,card_val,card_powerset,Nat.factors_eq,
+      List.toFinset_coe,Nat.toFinset_factors] using v
+  have subR : R ⊆ m.divisors := by
+    intro t ht
+    obtain ⟨a,ha,atA⟩ := mem_biUnion.mp ht
+    exact rectangle_subset hm.pos.ne' ha atA
+  have inter : S ∩ R ⊆ (pairs m).image (fun a => a.1*a.2) := by
+    intro t ht
+    obtain ⟨hs,hr⟩ := mem_inter.mp ht
+    obtain ⟨a,ha,atA⟩ := mem_biUnion.mp hr
+    obtain ⟨v,_,rfl⟩ := mem_image.mp atA
+    have sq : Squarefree (index a.1 a.2 v) := (mem_filter.mp hs).2
+    obtain ⟨pp,pq,ne⟩ := prime_data ha
+    obtain ⟨ap,aq⟩ := index_val pp pq ne v
+    have ap1 := sq.natFactorization_le_one a.1
+    have aq1 := sq.natFactorization_le_one a.2
+    exact mem_image.mpr ⟨a,ha,by simp [index,show v.1=0 by omega,show v.2=0 by omega]⟩
+  have priced (t : ℕ) (ht : t∈S∪R) (marks : ∀s,s.Prime → 5 ≤ s → W s (SquareIndex.block t)≤1) :
+      53 ≤ W 3 (SquareIndex.block t)+52*∑s∈SquareIndex.marks,W s (SquareIndex.block t) := by
+      rcases mem_union.mp ht with hs | hr
+      · obtain ⟨hd,sq⟩ := mem_filter.mp hs
+        exact SquareIndex.local_price h (hm.of_dvd_nat (Nat.dvd_of_mem_divisors hd)) sq marks
+      · obtain ⟨a,ha,atA⟩ := mem_biUnion.mp hr
+        obtain ⟨v,_,rfl⟩ := mem_image.mp atA
+        obtain ⟨pp,pq,ne⟩ := prime_data ha
+        obtain ⟨hp,hq,_⟩ := pair_mem.mp ha
+        exact index_price h pp pq ne (hm.of_dvd_nat (Nat.dvd_of_mem_primeFactors hp))
+          (hm.of_dvd_nat (Nat.dvd_of_mem_primeFactors hq)) v marks
+  let L := (DistinctStageInventory.indices m).image stageIndex
+  have cardL : L.card=∑p∈m.primeFactors,stages p (m.factorization p) :=
+    (card_image_of_injOn (stage_inj m)).trans (DistinctStageInventory.indices_count m)
+  have subL : L⊆m.divisors := by
+    intro t ht
+    obtain ⟨i,hi,rfl⟩ := mem_image.mp ht
+    obtain ⟨ip,jj⟩ := mem_sigma.mp hi
+    exact Nat.mem_divisors.mpr ⟨((Nat.prime_of_mem_primeFactors ip).pow_dvd_iff_le_factorization hm.pos.ne').mpr
+      (Nat.succ_le_of_lt (mem_range.mp (mem_filter.mp jj).1)),hm.pos.ne'⟩
+  have interL : (S∪R)∩L⊆m.primeFactors := by
+    intro t ht
+    obtain ⟨old,hl⟩:=mem_inter.mp ht
+    obtain ⟨i,hi,rfl⟩:=mem_image.mp hl
+    obtain ⟨ip,_⟩:=mem_sigma.mp hi
+    have pp:=Nat.prime_of_mem_primeFactors ip
+    rcases mem_union.mp old with hs|hr
+    · have val:=(mem_filter.mp hs).2.natFactorization_le_one i.1
+      simp only [stageIndex,pp.factorization_pow,Finsupp.single_eq_same] at val
+      simp only [stageIndex,show i.2=0 by omega,zero_add,pow_one]
+      exact ip
+    · obtain ⟨a,ha,atA⟩:=mem_biUnion.mp hr
+      have eq:=root_eq ha atA
+      change UniqueFactorizationMonoid.radical (i.1^(i.2+1))=a.1*a.2 at eq
+      rw [stage_radical pp i.2] at eq
+      obtain ⟨ap,aq,_⟩:=prime_data ha
+      exact False.elim ((Nat.not_prime_mul ap.ne_one aq.ne_one) (eq ▸ pp))
+  have final := CofactorFamily30.family_card h hm th simple ((S∪R)∪L)
+    (union_subset (union_subset (filter_subset _ _) subR) subL) (by
+      intro t ht simpleT
+      rcases mem_union.mp ht with old|hl
+      · exact priced t old simpleT
+      · obtain ⟨i,hi,rfl⟩ := mem_image.mp hl
+        obtain ⟨ip,jj⟩ := mem_sigma.mp hi
+        exact stage_price h (Nat.prime_of_mem_primeFactors ip)
+          (hm.of_dvd_nat (Nat.dvd_of_mem_primeFactors ip)) i.2 (mem_filter.mp jj).2 simpleT)
+  have newer := card_union_add_card_inter (S∪R) L
+  have loss := card_le_card interL
+  have overlap : (S∩R).card ≤ (pairs m).card := (card_le_card inter).trans card_image_le
+  have identity := card_union_add_card_inter S R
+  omega
+
+
+end JointStageBudget
+#print axioms JointStageBudget.family_with_stages
+
+/- Exact support-size bounds for the union of priced squarefree indices,
+single-prime stages, and two-prime rectangles. The finite arithmetic only
+uses the proven lower count for single-prime stages. -/
+
+namespace JointStageLimits
+open FixedThreeForest FiniteEight Finset AllPairIndexBudget
+
+private def pairMass (K : Finset ℕ) (w : ℕ→ℕ) :=
+  ∑a ∈ ((K×ˢK).filter (fun a=>a.1<a.2)), w a.1*w a.2
+
+private theorem pair_insert (K : Finset ℕ) (w : ℕ→ℕ) {x:ℕ} (off : x∉K) :
+    pairMass (insert x K) w = pairMass K w + w x * ∑q∈K,w q := by
+  have cross : (∑q∈K,if x<q then w x*w q else 0)+(∑q∈K,if q<x then w q*w x else 0)
+      =w x*∑q∈K,w q := by
+    rw [←sum_add_distrib,mul_sum]
+    apply sum_congr rfl
+    intro q hq
+    rcases lt_trichotomy x q with lt|rfl|gt
+    · simp [lt,not_lt_of_ge lt.le]
+    · exact False.elim (off hq)
+    · simp [gt,not_lt_of_ge gt.le,Nat.mul_comm]
+  simp only [pairMass,sum_filter,sum_product,sum_insert off,lt_irrefl,if_false,zero_add,sum_add_distrib]
+  omega
+
+private theorem pair_single (x : ℕ) (w : ℕ→ℕ) : pairMass {x} w=0 := by simp [pairMass]
+
+private def lower (e : ℕ) := 4*(e/6)+e%6-(if 2≤e%6 then 1 else 0)
+
+private theorem price {p e : ℕ} (off : ¬3∣p) : lower e ≤ stages p e := by
+  have le:=count_le (e:=e) off
+  rw [lower_count] at le
+  unfold lower
+  split_ifs at * <;> omega
+
+private theorem factor_sum (m : ℕ) :
+    m.primeFactorsList.length=∑p∈m.primeFactors,m.factorization p := by
+  rw [←ArithmeticFunction.cardFactors_apply,ArithmeticFunction.cardFactors_eq_sum_factorization]
+  rfl
+
+private theorem table2 : ∀(x y : Fin 28), 0<x.val → 0<y.val →
+    4+(x.val*y.val)+(lower x.val+lower y.val)≤33 → x.val+y.val≤17 := by decide +kernel
+
+private theorem table3 : ∀(x y z : Fin 15), 0<x.val → 0<y.val → 0<z.val →
+    8+(x.val*y.val+x.val*z.val+y.val*z.val)+(lower x.val+lower y.val+lower z.val)≤36 → x.val+y.val+z.val≤11 := by decide +kernel
+
+private theorem table4 : ∀(x y z w : Fin 10), 0<x.val → 0<y.val → 0<z.val → 0<w.val →
+    16+(x.val*y.val+x.val*z.val+x.val*w.val+y.val*z.val+y.val*w.val+z.val*w.val)+(lower x.val+lower y.val+lower z.val+lower w.val)≤40 → x.val+y.val+z.val+w.val≤7 := by decide +kernel
+
+theorem limits {W} (h : Rules W) {m : ℕ} (hm : Odd m)
+    (th : W 3 (256^m+1)+W 3 (3^764+1)≤764)
+    (simple : ∀p,p.Prime → 5≤p → W p (256^m+1)+W p (3^764+1)≤1) :
+    (m.primeFactors.card=2 → m.primeFactorsList.length≤17) ∧
+    (m.primeFactors.card=3 → m.primeFactorsList.length≤11) ∧
+    (m.primeFactors.card=4 → m.primeFactorsList.length≤7) := by
+  have ⟨off,_⟩:=DistinctStageInventory.stages18 hm h th simple
+  let K:=m.primeFactors
+  let e:=m.factorization
+  have base:=JointStageBudget.family_with_stages h hm th simple
+  have pos (p:ℕ) (ip:p∈K) : 0<e p := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp ip)
+  have leg:=sum_le_sum (s:=K) (fun p ip=>price (e:=e p)
+    (fun d=>off (d.trans (Nat.dvd_of_mem_primeFactors ip))))
+  have pc : (pairs m).card=pairMass K (fun _=>1) := by simp [pairMass,K,pairs]
+  rw [pc] at base
+  change 2^K.card+pairMass K e+(∑p∈K,stages p (e p))≤30+pairMass K (fun _=>1)+K.card at base
+  have b : 2^K.card+pairMass K e+(∑p∈K,lower (e p))≤30+pairMass K (fun _=>1)+K.card := by omega
+  have total : m.primeFactorsList.length=∑p∈K,e p := factor_sum m
+  have old:=PairMultiplicityBounds.all_limits h hm th simple
+  refine ⟨?_,?_,?_⟩
+  · intro card
+    have upper:=old.1
+    obtain ⟨p,q,pq,eq⟩:=card_eq_two.mp card
+    have hp := pos p (by change p∈m.primeFactors; simp [eq])
+    have hq := pos q (by change q∈m.primeFactors; simp [eq])
+    change K={p,q} at eq
+    rw [eq] at b total
+    simp [pair_insert,pair_single,pq] at b total
+    have final := table2 ⟨e p,by omega⟩ ⟨e q,by omega⟩ hp hq (by dsimp; nlinarith only [b])
+    dsimp only at final
+    omega
+  · intro card
+    have upper:=old.2.1 card
+    obtain ⟨p,q,r,pq,pr,qr,eq⟩:=card_eq_three.mp card
+    have hp := pos p (by change p∈m.primeFactors; simp [eq])
+    have hq := pos q (by change q∈m.primeFactors; simp [eq])
+    have hr := pos r (by change r∈m.primeFactors; simp [eq])
+    change K={p,q,r} at eq
+    rw [eq] at b total
+    simp [pair_insert,pair_single,pq,pr,qr] at b total
+    have final := table3 ⟨e p,by omega⟩ ⟨e q,by omega⟩ ⟨e r,by omega⟩ hp hq hr (by dsimp; nlinarith only [b])
+    dsimp only at final
+    omega
+  · intro card
+    have upper:=old.2.2 card
+    obtain ⟨p,q,r,s,pq,pr,ps,qr,qs,rs,eq⟩:=card_eq_four.mp card
+    have hp := pos p (by change p∈m.primeFactors; simp [eq])
+    have hq := pos q (by change q∈m.primeFactors; simp [eq])
+    have hr := pos r (by change r∈m.primeFactors; simp [eq])
+    have hs := pos s (by change s∈m.primeFactors; simp [eq])
+    change K={p,q,r,s} at eq
+    rw [eq] at b total
+    simp [pair_insert,pair_single,pq,pr,ps,qr,qs,rs] at b total
+    have final := table4 ⟨e p,by omega⟩ ⟨e q,by omega⟩ ⟨e r,by omega⟩ ⟨e s,by omega⟩ hp hq hr hs (by dsimp; nlinarith only [b])
+    dsimp only at final
+    omega
+
+theorem unitary_limits {n m : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+    (only3 : ∀ p, p.Prime ∧ p≠2 ∧ p^2 ∣ n ↔ p=3) (hm : Odd m)
+    (ha : padicValNat 2 n=8*m) (he : n.factorization 3=764) :
+    (m.primeFactors.card=2 → m.primeFactorsList.length≤17) ∧
+      (m.primeFactors.card=3 → m.primeFactorsList.length≤11) ∧
+      (m.primeFactors.card=4 → m.primeFactorsList.length≤7) := by
+  obtain ⟨W,h,th,simple⟩ := unitary_model hn only3 hm ha (by rw [he])
+  rw [he] at th simple
+  exact limits h hm th simple
+
+theorem marking_limits {T : (ℕ→ℕ)→ℕ→ℕ→ℕ→ℕ}
+    (rules : ∀ g b c, T g b c 2=b ∧ T g b c 3=c ∧
+      (∀ x y : ℕ, x≠0 → y≠0 → T g b c (x*y)=T g b c x+T g b c y) ∧
+      (∀ p : ℕ, p.Prime → 3<p → T g b c p=g p+T g b c (p+1)))
+    {m : ℕ} (hm : Odd m)
+    (fits : ∀ (g : ℕ→ℕ) (B c : ℕ), (∀ p,B<p → g p=0) →
+      T g 0 c ((256^m+1)*(1+3^764)) ≤ 764*c + ∑ p ∈ Finset.range (B+1), g p) :
+    (m.primeFactors.card=2 → m.primeFactorsList.length≤17) ∧
+      (m.primeFactors.card=3 → m.primeFactorsList.length≤11) ∧
+      (m.primeFactors.card=4 → m.primeFactorsList.length≤7) := by
+  obtain ⟨W,h,th,simple⟩ := marking_model rules hm (by decide : 764%8=4) fits
+  exact limits h hm th simple
+
+end JointStageLimits
+#print axioms JointStageLimits.limits
+#print axioms JointStageLimits.unitary_limits
+#print axioms JointStageLimits.marking_limits
