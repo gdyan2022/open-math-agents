@@ -1,19 +1,23 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1
 import Mathlib
 
-/-! A bounded repeated odd prime in the 7933 and 19423 branch of Erdős 1052.
+/-! Repeated odd primes in the 7933 and 19423 family of Erdős 1052.
 
-Starting from the ten ordinary prime divisors and the published gap below
-49468, the exact sparse-product hypothesis and a binary exponent at least
-64 imply that the repeated-prime reciprocal sum exceeds 523/1000000000, at most 3644
-odd primes are repeated, and at least one such prime is at most 6967495219. A larger distinguished seed
-therefore has a different repeated prime companion in this finite range.
+Assume the known ten prime divisors and gap below 49468 from the merged
+7933 branch, as in #39881. For binary exponent at least 48, the sum of
+reciprocals of the repeated odd primes exceeds 1/1000000. Under the
+sparse-product hypothesis there are at most 1904 such primes, one below
+1904000000. These statements apply to all sizes of the repeated support.
 
-The known core and initial gap are due to the upstream 7933 reductions
-and are also recorded in PR #39881. The ordinary-path bound is due to
-@adammcarter. The Mersenne tail uses @drdedge's geometric estimate.
-The new window up to ten million, its finite rational certificate and
-the exterior bound are included below. -/
+@meteorite6's earlier all-rank proof in PR #93213 at 39fd291c93ff2cc46f448beb3ba9407329ac3450
+gives a reciprocal sum greater than 131/136000000 and cardinality at most
+1977 with the same binary exponent threshold. The estimates below include
+one more potential supplier at 17325313. The geometric bounds build on the
+ordinary-path argument of @adammcarter and the Mersenne estimate of @drdedge.
+
+The last section shows that the smallest repeated odd prime, if in the
+interval [25000,10000000] and of odd exponent, belongs to a list of nine.
+Below one million the list has four entries, all seven modulo twelve. -/
 
 namespace FermatOddSources
 open Finset
@@ -431,36 +435,6 @@ theorem pointwise {S : Finset ℕ} {h : ℚ} (sum : (∑p∈S,invN p)≤h) :
   apply le_trans _ sum
   exact Finset.single_le_sum (fun r _ => by dsimp [invN]; positivity) mp
 
-theorem harmonic_remainder {S : Finset ℕ} {z : ℕ} {M h : ℚ}
-    (zm : z∈S) (Mpos : 0<M)
-    (rest : ∀p∈S,p≠z → M≤(p:ℚ))
-    (sparse : (∑p∈S,invN p)≤4/(2097*((S.card:ℚ)+3)))
-    (hp : 0≤h) (cut : 4/(2097*M)≤h^2) :
-    (∑p∈S.erase z,invN p) ≤ h := by
-  let T := S.erase z
-  let H := ∑p∈T,invN p
-  have nz (p : ℕ) : 0≤ invN p := by dsimp [invN]; positivity
-  have H0 : 0≤H := sum_nonneg (fun p _=>nz p)
-  have bound : H≤(T.card:ℚ)/M := by
-    have b (p : ℕ) (mp : p∈T) : invN p≤1/M := by
-      exact one_div_le_one_div_of_le Mpos (rest p (Finset.mem_of_mem_erase mp) (Finset.ne_of_mem_erase mp))
-    calc H ≤ ∑p∈T,(1/M) := sum_le_sum b
-         _ = _ := by simp [div_eq_mul_inv]
-  have all : H≤4/(2097*((S.card:ℚ)+3)) :=
-    (sum_le_sum_of_subset_of_nonneg (Finset.erase_subset z S) (fun p _ _=>nz p)).trans sparse
-  have ha := (le_div_iff₀ (by positivity : (0:ℚ)<2097*((S.card:ℚ)+3))).mp all
-  have hm := (le_div_iff₀ Mpos).mp bound
-  have sub : (T.card:ℚ)≤(S.card:ℚ)+3 := by
-    have c := Finset.card_le_card (Finset.erase_subset z S)
-    change (↑(S.erase z).card:ℚ)≤(S.card:ℚ)+3
-    exact_mod_cast (show (S.erase z).card≤S.card+3 by omega)
-  have hm' := mul_le_mul_of_nonneg_left (hm.trans sub) H0
-  have cut' := (div_le_iff₀ (by positivity : (0:ℚ)<2097*M)).mp cut
-  change H≤h
-  by_contra! bad
-  have strict := mul_pos Mpos (mul_pos (sub_pos.mpr bad) (by linarith only [bad,hp] : 0<H+h))
-  nlinarith only [ha,hm',cut',strict]
-
 end FermatKernelCost
 
 /- Remove the known ordinary primes before applying Adam Carter's
@@ -872,21 +846,11 @@ of 1.0000007. -/
 namespace FermatBandCap7933
 open Finset FermatBand7933 FermatExterior
 
-def ceilingBase (r : ℕ) := max 10000000 (2*r-1)
 def abundance (C : Finset ℕ) : ℚ := ∏p∈C,(1+1/(p:ℚ))
-def boundary (C : Finset ℕ) : ℚ := ∏r∈frontier C,weight (ceilingBase r)
-
 def Compatible (C : Finset ℕ) : Prop :=
   (8123383∈C → 1015423∈C) ∧ (4194271∈C → 131071∈C) ∧
   (1048573∈C → 524287∈C) ∧ ¬(63463∈C ∧ 1015423∈C) ∧
   ¬(155383∈C ∧ 8662657∈C)
-
-def Good (C : Finset ℕ) : Prop := Compatible C → abundance C < 2 →
-  abundance C * boundary C * (12582912/12582911) * (10000007/10000000) < 2
-
-private instance (C : Finset ℕ) : Decidable (Good C) := by
-  unfold Good Compatible
-  infer_instance
 
 theorem compatible {C : Finset ℕ} (base : core⊆C)
     (closed : ∀p∈C,∀r∈(p+1).primeFactors.erase 2,r∈C)
@@ -900,8 +864,31 @@ theorem compatible {C : Finset ℕ} (base : core⊆C)
     have eq := unique 19423 (base (by decide)) _ m _ n (by decide) (by decide)
     exact (by decide : (155383:ℕ)≠8662657) eq
 
+end FermatBandCap7933
+
+/- The next ordinary supplier of 8662657 is either 17325313 or at least
+69301255. Including 17325313 as a separate vertex gives a common deficit
+exceeding 1.35 parts per million on all compatible states. -/
+namespace FermatDeepCap7933
+open Finset FermatBand7933 FermatExterior FermatBandCap7933
+
+def extra := insert 17325313 optional
+def usable := front∪extra
+def floor (c : ℕ) : ℕ :=
+  if c=131071 then 67108351 else if c=524287 then 16777183 else
+  if c=4194271 then 33554167 else if c=8662657 then 69301255 else 100000000
+
+def boundary (C : Finset ℕ) : ℚ := ∏r∈frontier C,weight (floor r)
+def Fit (C : Finset ℕ) : Prop := Compatible C ∧ (17325313∈C → 8662657∈C)
+def Good (C : Finset ℕ) : Prop := Fit C → abundance C<2 →
+  abundance C*boundary C*(1/(1-8/(3*((2:ℚ)^31-2))))*(100000135/100000000)<2
+
+private instance (C : Finset ℕ) : Decidable (Good C) := by
+  unfold Good Fit Compatible
+  infer_instance
+
 private def low : Finset ℕ := {63463,131071,155383,524287,1015423}
-private def high : Finset ℕ := {1048573,4194271,8123383,8662657}
+private def high : Finset ℕ := {1048573,4194271,8123383,8662657,17325313}
 
 private theorem row0 : ∀H∈high.powerset,Good (core∪(∅:Finset ℕ)∪H) := by
   decide +kernel
@@ -1070,12 +1057,12 @@ private theorem assemble {L H : Finset ℕ} (mL : L∈low.powerset) (mH : H∈hi
   · subst L
     exact row31 H mH
 
-theorem cap {C : Finset ℕ} (base : core⊆C) (sub : C⊆core∪optional)
-    (edges : Compatible C) (proper : abundance C < 2) :
-    abundance C * boundary C * (12582912/12582911) * (10000007/10000000) < 2 := by
+theorem cap {C : Finset ℕ} (base : core⊆C) (sub : C⊆core∪extra)
+    (edges : Fit C) (proper : abundance C < 2) :
+    abundance C*boundary C*(1/(1-8/(3*((2:ℚ)^31-2))))*(100000135/100000000)<2 := by
   let L := C∩low
   let H := C∩high
-  have split : optional=low∪high := by decide
+  have split : extra=low∪high := by decide
   have eq : C=core∪L∪H := by
     ext p
     simp only [L,H,mem_union,mem_inter]
@@ -1098,152 +1085,121 @@ theorem cap {C : Finset ℕ} (base : core⊆C) (sub : C⊆core∪optional)
   rw [←eq] at row
   exact row edges proper
 
-end FermatBandCap7933
+end FermatDeepCap7933
 
-/- Connect the finite 7933--19423 table to an actual unitary perfect
-number when all its repeated odd primes exceed the window. -/
-namespace FermatBandActual7933
-open Finset FermatBand7933 FermatExterior FermatBandCap7933 FermatActualExterior
+/- The finite search stops at 100 million. Once a prime c has been
+selected, the product of the remaining odd factors is at most 224215.
+Two distinct usable factors have product at least 223 times 7933. -/
+namespace FermatDeepSources7933
+open Finset FermatBand7933 FermatDeepCap7933
 
-def cut (n : ℕ) (S : Finset ℕ) := (ordinary n S).filter (fun p=>p≤10000000)
+private def divisors : Finset ℕ := {5,7,11,13,17,23,43,53,71,89,97,991,2693}
 
-private theorem one {n p : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (mp : p∈ordinary n S) :
-    n.factorization p=1 := by
-  have pf := mem_of_mem_erase (mem_filter.mp mp).1
-  obtain ⟨pr,p2⟩ := prime mp
-  have pos := pr.factorization_pos_of_dvd hn.2.ne' (Nat.dvd_of_mem_primeFactors pf)
-  have no := (mem_filter.mp mp).2
-  by_contra! ne
-  exact no ((spec p).mpr ⟨pr,p2,(pr.pow_dvd_iff_le_factorization hn.2.ne').mpr (by omega)⟩)
+private def Cert (c : ℕ) : Prop := ∀u∈insert 1 usable,∀k:Fin 27,
+  let p := 2^k.val*(c*u)-1
+  u≠c → 0<k.val → 49468≤p → p < floor c → p%3=1 →
+  p∈core∪extra ∨ ∃r∈divisors,1<r ∧ r<p ∧ r∣p
 
-private theorem proper {n : ℕ} {S C : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (two : 2∣n) (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (sub : C⊆ordinary n S) :
-    abundance C < 2 := by
-  let P := ordinary n S
-  have E := balance hn two spec
-  have kp : 0<powers n S := prod_pos (fun p mp=>pow_pos ((spec p).mp mp).1.pos _)
-  have kle : powers n S ≤ shifted n S := by
-    apply Finset.prod_le_prod'
-    intro p _
+private instance (c : ℕ) : Decidable (Cert c) := by unfold Cert; infer_instance
+
+private theorem cases_checked : ∀c∈usable,Cert c := by decide +kernel
+
+private theorem cofactor {D : Finset ℕ} {c : ℕ} (incl : D⊆usable) (mc : c∈D)
+    (small : (∏r∈D,r)≤50000000) :
+    ∃u∈insert 1 usable,u≠c ∧ (∏r∈D,r)=c*u := by
+  let E := D.erase c
+  have floorU (r : ℕ) (mr : r∈D) : 223≤r := (by decide : ∀v∈usable,223≤v) r (incl mr)
+  have m : c*(∏r∈E,r)=(∏r∈D,r) := mul_prod_erase D (fun r=>r) mc
+  have tiny : (∏r∈E,r)≤224215 := by
+    have a := Nat.mul_le_mul_right (∏r∈E,r) (floorU c mc)
+    rw [m] at a
     omega
-  have kp' : (0:ℚ)<powers n S := by exact_mod_cast kp
-  have kr : (1:ℚ)≤(shifted n S:ℚ)/powers n S := by
-    apply (le_div_iff₀ kp').mpr
-    simpa only [one_mul] using (show (powers n S:ℚ) ≤ shifted n S by exact_mod_cast kle)
-  have norm := FermatExterior.normalized kp (fun _ mp=>(prime mp).1) E
-  have oneA (p : ℕ) : (1:ℚ)≤1+1/(p:ℚ) := le_add_of_nonneg_right (by positivity)
-  have cp : abundance C≤abundance P := Finset.prod_le_prod_of_subset_of_one_le sub
-    (fun p _=>zero_le_one.trans (oneA p)) (fun p _ _=>oneA p)
-  have posP : 0<abundance P := prod_pos (fun p _=>zero_lt_one.trans_le (oneA p))
-  have bf : (1:ℚ)<1+1/(2:ℚ)^n.factorization 2 := lt_add_of_pos_right _ (by positivity)
-  have high := mul_lt_mul_of_pos_right
-    (lt_of_lt_of_le bf (le_mul_of_one_le_right (by positivity) kr)) posP
-  change 1*abundance P < (1+1/(2:ℚ)^n.factorization 2)*((shifted n S:ℚ)/powers n S)*abundance P at high
-  rw [one_mul] at high
-  exact cp.trans_lt (high.trans_eq norm)
+  by_cases occurs : E.Nonempty
+  · obtain ⟨r,mr⟩ := occurs
+    have er : E={r} := by
+      ext s
+      constructor
+      · intro ms
+        apply mem_singleton.mpr
+        by_contra ne
+        have pair : ({s,r}:Finset ℕ)⊆E := by
+          intro q mq
+          simp only [mem_insert,mem_singleton] at mq
+          rcases mq with rfl|rfl <;> assumption
+        have bound := prod_le_prod_of_subset_of_one_le (f:=fun j:ℕ=>j) pair
+          (fun j _=>Nat.zero_le _) (fun j mj _=>by have := floorU j (mem_of_mem_erase mj); omega)
+        rw [prod_pair ne] at bound
+        have distinct : ∀i∈usable,∀j∈usable,i≠j → 1769059 ≤ i*j := by decide +kernel
+        have hi := distinct s (incl (mem_of_mem_erase ms)) r (incl (mem_of_mem_erase mr)) ne
+        omega
+      · intro h
+        exact (mem_singleton.mp h) ▸ mr
+    refine ⟨r,mem_insert_of_mem (incl (mem_of_mem_erase mr)),ne_of_mem_erase mr,?_⟩
+    rw [er,prod_singleton] at m
+    exact m.symm
+  · rw [not_nonempty_iff_eq_empty.mp occurs,prod_empty] at m
+    exact ⟨1,mem_insert_self _ _,by have := floorU c mc; omega,m.symm⟩
 
-private theorem mersenne {q j : ℕ} (qp : q.Prime) (floor : 10000000<q)
-    (res : q%3=1) (power : q+1=2^j) : 26≤j ∧ j%2=1 := by
-  have odd : j%2=1 := by
+theorem edge {p c : ℕ} (pp : p.Prime) (p2 : p≠2) (lo : 49468≤p) (res : p%3=1)
+    (mc : c∈(p+1).primeFactors.erase 2) (incl : (p+1).primeFactors.erase 2⊆usable)
+    (simple : ∀r∈(p+1).primeFactors.erase 2,(p+1).factorization r=1) :
+    p∈core∪extra ∨ floor c≤p := by
+  by_cases big : floor c≤p
+  · exact Or.inr big
+  left
+  have floorle := (by decide : ∀r∈usable,floor r≤100000000) c (incl mc)
+  let D := (p+1).primeFactors.erase 2
+  let k := (p+1).factorization 2
+  let d := ∏r∈D,r
+  have dvd := (pp.odd_of_ne_two p2).add_one.two_dvd
+  have m2 : 2∈(p+1).primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_two,dvd,by omega⟩
+  have fac : p+1=2^k*d := by
+    calc p+1=∏r∈(p+1).primeFactors,r^(p+1).factorization r :=
+            Nat.prod_primeFactors_pow_factorization (by omega)
+         _=2^k*∏r∈D,r^(p+1).factorization r :=
+            (mul_prod_erase _ (fun r=>r^(p+1).factorization r) m2).symm
+         _=2^k*d := by
+            congr 1
+            exact prod_congr rfl (fun r mr=>by rw [simple r mr,pow_one])
+  have kp : 0<k := Nat.prime_two.factorization_pos_of_dvd (by omega) dvd
+  have dp : 0<d := by
     by_contra! no
-    have e : j=2*(j/2) := by omega
-    have h : (2^2)^(j/2)≡1 [MOD 3] := by
-      simpa only [one_pow] using (show 2^2≡1 [MOD 3] by decide).pow (j/2)
-    rw [←pow_mul,←e,←power] at h
-    change (q+1)%3=1%3 at h
+    have zero : d=0 := by omega
+    rw [zero,mul_zero] at fac
     omega
-  refine ⟨?_,odd⟩
-  by_contra! bad
-  by_cases eq : j=25
-  · rw [eq] at power
-    have v : q=33554431 := by norm_num at power; omega
-    have dvd : 31∣q := v ▸ (show 31∣33554431 by decide)
-    rcases (Nat.dvd_prime qp).mp dvd with h|h <;> omega
-  · have le : j≤23 := by omega
-    have small := Nat.pow_le_pow_right (by decide : 0<2) le
-    rw [←power] at small
-    norm_num at small
+  have top : d≤50000000 := by
+    have le := Nat.mul_le_mul_right d (show 2≤2^k from Nat.pow_le_pow_right (by decide : 0<2) kp)
+    rw [←fac] at le
     omega
+  have klein : k<27 := by
+    by_contra! large
+    have le := (Nat.pow_le_pow_right (by decide : 0<2) large).trans (Nat.le_mul_of_pos_right (2^k) dp)
+    rw [←fac] at le
+    norm_num at le
+    omega
+  obtain ⟨u,mu,ne,hu⟩ := cofactor incl mc top
+  change d=c*u at hu
+  rw [hu] at fac
+  have h := cases_checked c (incl mc) u mu ⟨k,klein⟩
+  change u≠c → 0<k → 49468≤2^k*(c*u)-1 → 2^k*(c*u)-1 < floor c → (2^k*(c*u)-1)%3=1 →
+    2^k*(c*u)-1∈core∪extra ∨ ∃r∈divisors,1<r ∧ r<2^k*(c*u)-1 ∧ r∣2^k*(c*u)-1 at h
+  rw [←fac,Nat.add_sub_cancel] at h
+  rcases h ne kp lo (lt_of_not_ge big) res with ok|⟨r,_,one,lt,rd⟩
+  · exact ok
+  · rcases (Nat.dvd_prime pp).mp rd with h|h <;> omega
 
-theorem window {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (two : 2∣n)
-    (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (large : ∀p∈S,10000000<p)
-    (base : core⊆ordinary n S) (gap : ∀p∈ordinary n S,p < 49468 → p∈core)
-    (res : ∀p∈ordinary n S,49468≤p → p%3=1) :
-    let C := cut n S
-    C⊆ordinary n S ∧ (∀c∈frontier C,2≤ceilingBase c) ∧
-    (∀p∈ordinary n S,p∉C → ∀c∈frontier C,c∣p+1 → ceilingBase c≤p) ∧
-    (∀q∈ordinary n S\C,q%3=1) ∧
-    (∀q∈ordinary n S\C,∀j:ℕ,q+1=2^j → 26≤j ∧ j%2=1) ∧
-    abundance C*boundary C*(12582912/12582911)*(10000007/10000000)<2 := by
-  let P := ordinary n S
-  let C := cut n S
-  have sub : C⊆P := filter_subset _ _
-  have low (p : ℕ) (mp : p∈C) : p≤10000000 := (mem_filter.mp mp).2
-  have out (p : ℕ) (mp : p∈P) (no : p∉C) : 10000000<p := by
-    by_contra! under
-    exact no (mem_filter.mpr ⟨mp,under⟩)
-  have baseC : core⊆C := fun p mp=>mem_filter.mpr ⟨base mp,(by decide : ∀p∈core,p≤10000000) p mp⟩
-  have mem (p : ℕ) (mp : p∈P) : p∈n.primeFactors := mem_of_mem_erase (mem_filter.mp mp).1
-  have shift (p : ℕ) (mp : p∈P) : FermatOddSources.shift n p=p+1 := by
-    simp only [FermatOddSources.shift,one hn spec mp,pow_one,add_comm]
-  have closure (p : ℕ) (mp : p∈C) (r : ℕ) (mr : r∈(p+1).primeFactors.erase 2) :
-      r∈C ∧ (p+1).factorization r=1 := by
-    have rf := mem_of_mem_erase mr
-    have rp := Nat.prime_of_mem_primeFactors rf
-    have r2 := ne_of_mem_erase mr
-    have rd := Nat.dvd_of_mem_primeFactors rf
-    have pm := sub mp
-    obtain ⟨pp,p2⟩ := prime pm
-    have twice := ((Nat.coprime_primes Nat.prime_two rp).mpr r2.symm).mul_dvd_of_dvd_of_dvd
-      ((pp.odd_of_ne_two p2).add_one.two_dvd) rd
-    have le := Nat.le_of_dvd (by omega : 0<p+1) twice
-    have bound : r≤10000000 := by have := low p mp; omega
-    have rn := FermatOddSources.member hn (mem p pm) rp r2 (by simpa only [shift p pm] using rd)
-    have rs : r∉S := fun h=>(not_lt_of_ge bound) (large _ h)
-    have rP : r∈P := mem_filter.mpr ⟨rn,rs⟩
-    refine ⟨mem_filter.mpr ⟨rP,bound⟩,?_⟩
-    have pos := rp.factorization_pos_of_dvd (by omega : p+1≠0) rd
-    by_contra! ne
-    have sq := (rp.pow_dvd_iff_le_factorization (by omega : p+1≠0)).mpr (by omega : 2≤(p+1).factorization r)
-    have all := (show r^2∣FermatOddSources.shift n p by simpa only [shift p pm] using sq).trans
-      (dvd_prod_of_mem (FermatOddSources.shift n) (mem p pm))
-    rw [FermatOddSources.total hn] at all
-    have cop := ((Nat.coprime_primes rp Nat.prime_two).mpr r2).pow_left 2
-    exact rs ((spec r).mpr ⟨rp,r2,cop.dvd_of_dvd_mul_left all⟩)
-  have unique (r : ℕ) (mr : r∈C) (p : ℕ) (mp : p∈C) (q : ℕ) (mq : q∈C)
-      (dp : r∣p+1) (dq : r∣q+1) : p=q := by
-    obtain ⟨rp,r2⟩ := prime (sub mr)
-    exact FermatOddSources.unique hn rp r2 (one hn spec (sub mr)) (mem p (sub mp)) (mem q (sub mq))
-      (by rwa [shift _ (sub mp)]) (by rwa [shift _ (sub mq)])
-  have cv := cover baseC (fun p mp=>⟨(prime (sub mp)).1,(prime (sub mp)).2,low p mp⟩)
-    (fun p mp=>gap p (sub mp)) (fun p mp=>res p (sub mp)) closure unique
-  refine ⟨sub,fun c _=>le_trans (by decide : 2≤10000000) (le_max_left _ _),?_,?_,?_,
-    cap baseC cv (compatible baseC (fun p mp r mr=>(closure p mp r mr).1) unique) (proper hn two spec sub)⟩
-  · intro p mp no c mc cd
-    have cm := sub (mem_filter.mp mc).1
-    obtain ⟨pp,p2⟩ := prime mp
-    obtain ⟨cp,c2⟩ := prime cm
-    have dvd := ((Nat.coprime_primes Nat.prime_two cp).mpr c2.symm).mul_dvd_of_dvd_of_dvd
-      ((pp.odd_of_ne_two p2).add_one.two_dvd) cd
-    have size := Nat.le_of_dvd (by omega : 0<p+1) dvd
-    exact max_le (out p mp no).le (by omega)
-  · intro q mq
-    exact res q (mem_sdiff.mp mq).1 (by have := out q (mem_sdiff.mp mq).1 (mem_sdiff.mp mq).2; omega)
-  · intro q mq j eq
-    have m := (mem_sdiff.mp mq).1
-    have big := out q m (mem_sdiff.mp mq).2
-    exact mersenne (prime m).1 big (res q m (by omega)) eq
+end FermatDeepSources7933
 
-end FermatBandActual7933
+/- Allow a repeated prime as small as one million. Count the optional
+vertices 8123383 and 17325313 only when their respective ordinary
+targets 1015423 and 8662657 are actually present. -/
+namespace FermatDeepActual7933
+open Finset FermatBand7933 FermatExterior FermatActualExterior
+open FermatBandCap7933 (abundance Compatible compatible)
+open FermatDeepCap7933 (extra usable floor boundary Fit)
 
-/- Isolate the components that reach the known ten-prime core or a
-Mersenne root. The nine-prime table remains valid when unrelated
-ordinary components have repeated low prime divisors in their shifts. -/
-namespace FermatBandLocal7933
-open Finset FermatBand7933 FermatExterior FermatBandCap7933 FermatActualExterior
-
-def cut (n : ℕ) (S : Finset ℕ) := (ordinary n S).filter (fun p=>p∈core∪optional)
+def cut (n : ℕ) (S : Finset ℕ) := (ordinary n S).filter (fun p=>
+  p∈core∪extra ∧ (p=8123383 → 1015423∈ordinary n S) ∧ (p=17325313 → 8662657∈ordinary n S))
 
 private theorem one {n p : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (mp : p∈ordinary n S) :
@@ -1310,31 +1266,43 @@ private theorem twice {p r : ℕ} (pp : p.Prime) (p2 : p≠2) (rp : r.Prime) (r2
   ((Nat.coprime_primes Nat.prime_two rp).mpr r2.symm).mul_dvd_of_dvd_of_dvd
     ((pp.odd_of_ne_two p2).add_one.two_dvd) rd
 
-private theorem core_factors : ∀u∈core∪optional,∀r∈(u+1).primeFactors.erase 2,r≤1100000 := by
-  decide +kernel
+
+private theorem fixed_factors : ∀u∈core∪extra,∀r∈(u+1).primeFactors.erase 2,
+    r≤900000 ∨ (u=8123383 ∧ r=1015423) ∨ (u=17325313 ∧ r=8662657) := by decide +kernel
 
 theorem window {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (two : 2∣n)
-    (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (large : ∀p∈S,1500000≤p)
+    (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (large : ∀p∈S,1000000≤p)
     (base : core⊆ordinary n S) (gap : ∀p∈ordinary n S,p < 49468 → p∈core)
     (res : ∀p∈ordinary n S,49468≤p → p%3=1) :
     let C := cut n S
-    C⊆ordinary n S ∧ (∀c∈frontier C,2≤ceilingBase c) ∧
-    (∀p∈ordinary n S,p∉C → ∀c∈frontier C,c∣p+1 → ceilingBase c≤p) ∧
+    C⊆ordinary n S ∧ (∀c∈frontier C,2≤floor c) ∧
+    (∀p∈ordinary n S,p∉C → ∀c∈frontier C,c∣p+1 → floor c≤p) ∧
     (∀q∈ordinary n S\C,q%3=1) ∧
-    (∀q∈ordinary n S\C,∀j:ℕ,q+1=2^j → 26≤j ∧ j%2=1) ∧
-    abundance C*boundary C*(12582912/12582911)*(10000007/10000000)<2 := by
+    (∀q∈ordinary n S\C,∀j:ℕ,q+1=2^j → 31≤j ∧ j%2=1) ∧
+    abundance C*boundary C*(1/(1-8/(3*((2:ℚ)^31-2))))*(100000135/100000000)<2 := by
   let P := ordinary n S
   let C := cut n S
   let factors := fun p : ℕ=>(p+1).primeFactors.erase 2
-  let J := P.filter (fun p=>p≤10000000 ∧ ∀r∈factors p,r≤1100000 ∨ r∈C)
+  let J := P.filter (fun p=>p≤10000000 ∧ ∀r∈factors p,r≤900000 ∨ r∈C)
   have sub : C⊆P := filter_subset _ _
-  have listed : C⊆core∪optional := fun p mp=>(mem_filter.mp mp).2
-  have baseC : core⊆C := fun p mp=>mem_filter.mpr ⟨base mp,mem_union_left _ mp⟩
-  have inJ : C⊆J := by
+  have listed : C⊆core∪extra := fun p mp=>(mem_filter.mp mp).2.1
+  have plain (p : ℕ) (m : p∈P) (lst : p∈core∪extra) (x : p≠8123383) (y : p≠17325313) : p∈C :=
+    mem_filter.mpr ⟨m,lst,fun h=>False.elim (x h),fun h=>False.elim (y h)⟩
+  have baseC : core⊆C := by
     intro p mp
-    have cap := (by decide : ∀p∈core∪optional,p≤10000000) p (listed mp)
-    exact mem_filter.mpr ⟨sub mp,cap,fun r mr=>Or.inl (core_factors p (listed mp) r mr)⟩
-  have smallJ (p : ℕ) (mp : p∈P) (lo : p≤1100000) : p∈J := by
+    have h := (by decide : ∀p∈core,p≤19423) p mp
+    exact plain p (base mp) (mem_union_left _ mp) (by omega) (by omega)
+  have normalFactors (p : ℕ) (mp : p∈C) (r : ℕ) (mr : r∈factors p) : r≤900000 ∨ r∈C := by
+    rcases fixed_factors p (listed mp) r mr with low|⟨x,y⟩|⟨x,y⟩
+    · exact Or.inl low
+    · subst r
+      exact Or.inr (plain _ ((mem_filter.mp mp).2.2.1 x) (by decide) (by decide) (by decide))
+    · subst r
+      exact Or.inr (plain _ ((mem_filter.mp mp).2.2.2 x) (by decide) (by decide) (by decide))
+  have baseJ : core⊆J := by
+    intro p mp
+    exact mem_filter.mpr ⟨base mp,(by decide : ∀p∈core,p≤10000000) p mp,normalFactors p (baseC mp)⟩
+  have smallJ (p : ℕ) (mp : p∈P) (lo : p≤900000) : p∈J := by
     refine mem_filter.mpr ⟨mp,by omega,?_⟩
     intro r mr
     have rf := mem_of_mem_erase mr
@@ -1346,74 +1314,107 @@ theorem window {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (t
   have mem (p : ℕ) (mp : p∈P) : p∈n.primeFactors := mem_of_mem_erase (mem_filter.mp mp).1
   have shift (p : ℕ) (mp : p∈P) : FermatOddSources.shift n p=p+1 := by
     simp only [FermatOddSources.shift,one hn spec mp,pow_one,add_comm]
-  have closure (p : ℕ) (mp : p∈J) (r : ℕ) (mr : r∈(p+1).primeFactors.erase 2) :
-      r∈J ∧ (p+1).factorization r=1 := by
-    have pm := jP mp
-    have rp := Nat.prime_of_mem_primeFactors (mem_of_mem_erase mr)
-    have r2 := ne_of_mem_erase mr
-    have rd := Nat.dvd_of_mem_primeFactors (mem_of_mem_erase mr)
-    have rn := FermatOddSources.member hn (mem p pm) rp r2 (by simpa only [shift p pm] using rd)
-    have mj : r∈J := by
-      rcases (mem_filter.mp mp).2.2 r mr with low|mc
-      · have no : r∉S := fun h=>by have := large _ h; omega
-        exact smallJ _ (mem_filter.mpr ⟨rn,no⟩) low
-      · exact inJ mc
-    refine ⟨mj,?_⟩
-    have rs := (mem_filter.mp (jP mj)).2
-    have pos := rp.factorization_pos_of_dvd (by omega : p+1≠0) rd
+  have smallP (p : ℕ) (pm : p∈P) (r : ℕ) (mr : r∈factors p) (low : r≤900000) : r∈P := by
+    have rf := mem_of_mem_erase mr
+    have rn := FermatOddSources.member hn (mem p pm) (Nat.prime_of_mem_primeFactors rf) (ne_of_mem_erase mr)
+      (by simpa only [shift p pm] using Nat.dvd_of_mem_primeFactors rf)
+    exact mem_filter.mpr ⟨rn,fun h=>by have := large _ h; omega⟩
+  have simple (p : ℕ) (pm : p∈P) (r : ℕ) (rm : r∈P) (dr : r∣p+1) : (p+1).factorization r=1 := by
+    obtain ⟨rp,r2⟩ := prime rm
+    have pos := rp.factorization_pos_of_dvd (by omega : p+1≠0) dr
     by_contra! ne
     have sq := (rp.pow_dvd_iff_le_factorization (by omega : p+1≠0)).mpr (by omega : 2≤(p+1).factorization r)
     have all := (show r^2∣FermatOddSources.shift n p by simpa only [shift p pm] using sq).trans
       (dvd_prod_of_mem (FermatOddSources.shift n) (mem p pm))
     rw [FermatOddSources.total hn] at all
     have cop := ((Nat.coprime_primes rp Nat.prime_two).mpr r2).pow_left 2
-    exact rs ((spec r).mpr ⟨rp,r2,cop.dvd_of_dvd_mul_left all⟩)
+    exact (mem_filter.mp rm).2 ((spec r).mpr ⟨rp,r2,cop.dvd_of_dvd_mul_left all⟩)
+  have closure (p : ℕ) (mp : p∈J) (r : ℕ) (mr : r∈factors p) : r∈J ∧ (p+1).factorization r=1 := by
+    have pm := jP mp
+    have rf := mem_of_mem_erase mr
+    have rd := Nat.dvd_of_mem_primeFactors rf
+    have mj : r∈J := by
+      rcases (mem_filter.mp mp).2.2 r mr with low|mc
+      · exact smallJ _ (smallP p pm r mr low) low
+      · obtain ⟨pp,p2⟩ := prime pm
+        have b := Nat.le_of_dvd (by omega : 0<p+1) (twice pp p2 (prime (sub mc)).1 (prime (sub mc)).2 rd)
+        have lim := (mem_filter.mp mp).2.1
+        exact mem_filter.mpr ⟨sub mc,by omega,normalFactors r mc⟩
+    exact ⟨mj,simple p pm r (jP mj) rd⟩
   have unique (r : ℕ) (mr : r∈P) (p : ℕ) (mp : p∈P) (q : ℕ) (mq : q∈P)
       (dp : r∣p+1) (dq : r∣q+1) : p=q := by
     obtain ⟨rp,r2⟩ := prime mr
     exact FermatOddSources.unique hn rp r2 (one hn spec mr) (mem p mp) (mem q mq)
       (by rwa [shift _ mp]) (by rwa [shift _ mq])
-  have jList := cover (baseC.trans inJ)
-    (fun p mp=>⟨(prime (jP mp)).1,(prime (jP mp)).2,(mem_filter.mp mp).2.1⟩)
+  have jList := cover baseJ (fun p mp=>⟨(prime (jP mp)).1,(prime (jP mp)).2,(mem_filter.mp mp).2.1⟩)
     (fun p mp=>gap p (jP mp)) (fun p mp=>res p (jP mp)) closure
     (fun r mr p mp q mq=>unique r (jP mr) p (jP mp) q (jP mq))
-  have toC : J⊆C := fun p mp=>mem_filter.mpr ⟨jP mp,jList mp⟩
-  have edges := compatible baseC (fun p mp r mr=>toC (closure p (inJ mp) r mr).1)
-    (fun r mr p mp q mq=>unique r (sub mr) p (sub mp) q (sub mq))
-  have rem (q : ℕ) (mq : q∈P) (no : q∉C) : q%3=1 := by
-    apply res q mq
+  have toC : J⊆C := by
+    intro p mp
+    have inc : core∪optional⊆core∪extra := by decide
+    refine mem_filter.mpr ⟨jP mp,inc (jList mp),?_,?_⟩
+    · rintro rfl
+      exact jP (closure _ mp _ (by decide +kernel : 1015423∈(8123383+1).primeFactors.erase 2)).1
+    · have low := (mem_filter.mp mp).2.1
+      omega
+  have closedC (p : ℕ) (mp : p∈C) (r : ℕ) (mr : r∈factors p) : r∈C := by
+    rcases normalFactors p mp r mr with lo|yes
+    · exact toC (smallJ r (smallP p (sub mp) r mr lo) lo)
+    · exact yes
+  have compat : Fit C := ⟨compatible baseC closedC
+    (fun r mr p mp q mq=>unique r (sub mr) p (sub mp) q (sub mq)),fun m=>
+      closedC 17325313 m 8662657 (by decide +kernel)⟩
+  have outside (q : ℕ) (mq : q∈P) (no : q∉C) : 49468≤q := by
     by_contra! low
     exact no (baseC (gap _ mq low))
-  refine ⟨sub,fun c _=>le_trans (by decide : 2≤10000000) (le_max_left _ _),?_,
-    fun q mq=>rem q (mem_sdiff.mp mq).1 (mem_sdiff.mp mq).2,?_,
-    cap baseC listed edges (proper hn two spec sub)⟩
+  have split {c : ℕ} (mc : c∈C) (unspent : c∉blocked) : c∈usable :=
+    (by decide : ∀r∈core∪extra,r∉blocked → r∈usable) c (listed mc) unspent
+  have used : ∀r∈blocked,∃v∈core,r∣v+1 := by decide +kernel
+  refine ⟨sub,fun c mc=>(by decide : ∀r∈core∪extra,2≤floor r) c (listed (mem_filter.mp mc).1),?_,
+    fun q mq=>res q (mem_sdiff.mp mq).1 (outside q (mem_sdiff.mp mq).1 (mem_sdiff.mp mq).2),?_,
+    FermatDeepCap7933.cap baseC listed compat (proper hn two spec sub)⟩
   · intro p mp no c mc cd
     have cm := (mem_filter.mp mc).1
     obtain ⟨cp,c2⟩ := prime (sub cm)
     obtain ⟨pp,p2⟩ := prime mp
-    have baseD := twice pp p2 cp c2 cd
-    have size := Nat.le_of_dvd (by omega : 0<p+1) baseD
-    apply max_le _ (by omega)
+    have cc := split cm (fun bad=>by obtain ⟨v,mv,dv⟩ := used c bad; exact (mem_filter.mp mc).2 v (baseC mv) dv)
     by_contra! low
-    have cmin : 223≤c := by
-      by_contra! less
-      have filled : ∀t∈core∪optional,t < 223 → ∃v∈core,t∣v+1 := by decide +kernel
-      obtain ⟨v,mv,dv⟩ := filled c (listed cm) less
-      exact (mem_filter.mp mc).2 v (baseC mv) dv
-    apply no
-    apply toC
-    refine mem_filter.mpr ⟨mp,by omega,?_⟩
-    intro r mr
-    by_cases eq : r=c
-    · exact Or.inr (eq ▸ cm)
-    have rp := Nat.prime_of_mem_primeFactors (mem_of_mem_erase mr)
-    have r2 := ne_of_mem_erase mr
-    have dr := Nat.dvd_of_mem_primeFactors (mem_of_mem_erase mr)
-    have cop := ((Nat.coprime_primes rp Nat.prime_two).mpr r2).mul_right
-      ((Nat.coprime_primes rp cp).mpr eq)
-    have upper := Nat.le_of_dvd (by omega : 0<p+1) (cop.symm.mul_dvd_of_dvd_of_dvd baseD dr)
-    have lower := Nat.mul_le_mul_right r (show 446≤2*c by omega)
-    exact Or.inl (by omega)
+    have baseD := twice pp p2 cp c2 cd
+    have cmin := (by decide : ∀t∈usable,223≤t) c cc
+    have bnd := (by decide : ∀t∈usable,floor t≤100000000) c cc
+    have all (r : ℕ) (mr : r∈factors p) : r∈C := by
+      by_cases eq : r=c
+      · exact eq ▸ cm
+      have rp := Nat.prime_of_mem_primeFactors (mem_of_mem_erase mr)
+      have r2 := ne_of_mem_erase mr
+      have dr := Nat.dvd_of_mem_primeFactors (mem_of_mem_erase mr)
+      have cop := ((Nat.coprime_primes rp Nat.prime_two).mpr r2).mul_right ((Nat.coprime_primes rp cp).mpr eq)
+      have upper := Nat.le_of_dvd (by omega : 0<p+1) (cop.symm.mul_dvd_of_dvd_of_dvd baseD dr)
+      have lower := Nat.mul_le_mul_right r (show 446≤2*c by omega)
+      have lim : r≤900000 := by omega
+      exact toC (smallJ r (smallP p mp r mr lim) lim)
+    have incl : factors p⊆usable := by
+      intro r mr
+      apply split (all r mr)
+      intro bad
+      obtain ⟨v,mv,dv⟩ := used r bad
+      have eq := unique r (sub (all r mr)) p mp v (base mv) (Nat.dvd_of_mem_primeFactors (mem_of_mem_erase mr)) dv
+      exact no (eq ▸ baseC mv)
+    have cfac : c∈factors p := mem_erase.mpr ⟨c2,Nat.mem_primeFactors.mpr ⟨cp,cd,by omega⟩⟩
+    have sz := outside p mp no
+    rcases FermatDeepSources7933.edge pp p2 sz (res p mp sz) cfac incl
+      (fun r mr=>simple p mp r (sub (all r mr)) (Nat.dvd_of_mem_primeFactors (mem_of_mem_erase mr))) with list|high
+    · apply no
+      refine mem_filter.mpr ⟨mp,list,?_,?_⟩
+      · intro eq
+        rw [eq] at cd
+        have only : ∀t∈usable,t∣8123383+1 → t=1015423 := by decide +kernel
+        exact (only c cc cd) ▸ sub cm
+      · intro eq
+        rw [eq] at cd
+        have only : ∀t∈usable,t∣17325313+1 → t=8662657 := by decide +kernel
+        exact (only c cc cd) ▸ sub cm
+    · omega
   · intro q mq j power
     have mp := (mem_sdiff.mp mq).1
     have no := (mem_sdiff.mp mq).2
@@ -1426,53 +1427,48 @@ theorem window {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (t
       have rp := Nat.prime_of_mem_primeFactors (mem_of_mem_erase mr)
       have dv := Nat.dvd_of_mem_primeFactors (mem_of_mem_erase mr)
       rw [power] at dv
-      exact False.elim (ne_of_mem_erase mr ((Nat.prime_dvd_prime_iff_eq rp Nat.prime_two).mp
-        (rp.dvd_of_dvd_pow dv)))
-    exact mersenne (prime mp).1 above (rem q mp no) power
+      exact False.elim (ne_of_mem_erase mr ((Nat.prime_dvd_prime_iff_eq rp Nat.prime_two).mp (rp.dvd_of_dvd_pow dv)))
+    obtain ⟨lo,odd⟩ := mersenne (prime mp).1 above (res q mp (outside q mp no)) power
+    refine ⟨?_,odd⟩
+    by_contra! bad
+    have split : j=27 ∨ j=29 := by omega
+    rcases split with eq|eq
+    · rw [eq] at power
+      have v : q=134217727 := by norm_num at power; omega
+      have dv : 7∣q := v ▸ (show 7∣134217727 by decide)
+      rcases (Nat.dvd_prime (prime mp).1).mp dv with h|h <;> omega
+    · rw [eq] at power
+      have v : q=536870911 := by norm_num at power; omega
+      have dv : 233∣q := v ▸ (show 233∣536870911 by decide)
+      rcases (Nat.dvd_prime (prime mp).1).mp dv with h|h <;> omega
 
-end FermatBandLocal7933
+end FermatDeepActual7933
 
-/- With no bound on the number of repeated odd primes, the fixed
-7933 and 19423 family has a member of its repeated support at most
-seven billion. The certificate below uses only a cutoff at ten million. -/
-namespace FermatBandLimit7933
-open Finset FermatSmoothLeaves FermatExterior FermatActualExterior FermatBandCap7933
-
-def threshold : ℚ := 523/1000000000
-
-theorem harmonic_of_floor {S : Finset ℕ} (floor : ∀r∈S,7000000000<r)
-    (sparse : (∑r∈S,invN r) ≤ 4/(2097*((S.card:ℚ)+3))) :
-    (∑r∈S,invN r) ≤ threshold := by
-  let H := ∑r∈S,invN r
-  have nonneg : 0≤H := sum_nonneg (fun r _=>by dsimp [invN]; positivity)
-  have count : H≤(S.card:ℚ)/7000000000 := by
-    calc H ≤ ∑r∈S,(1/7000000000:ℚ) := Finset.sum_le_sum (fun r mr=>
-            one_div_le_one_div_of_le (by norm_num) (by exact_mod_cast (floor r mr).le))
-         _ = _ := by simp [div_eq_mul_inv]
-  have c := (le_div_iff₀ (by norm_num : (0:ℚ)<7000000000)).mp count
-  have s := (le_div_iff₀ (by positivity : (0:ℚ)<2097*((S.card:ℚ)+3))).mp sparse
-  have prod := mul_le_mul_of_nonneg_left c nonneg
-  change H≤threshold
-  by_contra! hi
-  have st : 0<H+threshold := by
-    have : (0:ℚ)<threshold := by norm_num [threshold]
-    linarith only [hi,this]
-  have gap := mul_pos (sub_pos.mpr hi) st
-  unfold threshold at gap
-  nlinarith only [c,s,prod,gap,nonneg]
+/- Quantitative refinement in the 7933 and 19423 family. The public
+all-rank argument of @meteorite6 in #93213 gives H > 131/136000000
+and at most 1977 repeated odd primes from a binary exponent at least 48.
+At that same threshold the additional supplier/endpoint calculation here
+gives H > 1/1000000, at most 1904 repeated odd primes, and one below
+1904000000. No bound on the binary exponent follows from these estimates. -/
+namespace FermatDeepBound7933
+open Finset FermatSmoothLeaves FermatExterior FermatActualExterior FermatBand7933
+open FermatDeepActual7933 (window)
+open FermatBandCap7933 (abundance)
+open FermatDeepCap7933 (boundary floor)
+def threshold : ℚ := 1/1000000
 
 theorem contradiction {n : ℕ} {S C : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (two : 2∣n)
     (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n)
-    (exp : 64≤n.factorization 2) (sum : (∑p∈S,invN p)≤threshold)
-    (sub : C⊆ordinary n S) (lo : ∀c∈frontier C,2≤ceilingBase c)
-    (edge : ∀p∈ordinary n S,p∉C → ∀c∈frontier C,c∣p+1 → ceilingBase c≤p)
+    (exp : 48≤n.factorization 2) (sum : (∑p∈S,invN p)≤threshold)
+    (sub : C⊆ordinary n S) (lo : ∀c∈frontier C,2≤floor c)
+    (edge : ∀p∈ordinary n S,p∉C → ∀c∈frontier C,c∣p+1 → floor c≤p)
     (res : ∀q∈ordinary n S\C,q%3=1)
-    (mers : ∀q∈ordinary n S\C,∀j:ℕ,q+1=2^j → 26≤j ∧ j%2=1)
-    (cert : abundance C*boundary C*(12582912/12582911)*(10000007/10000000)<2) : False := by
-  have upper := small_excess hn two spec sub ceilingBase lo edge res (by decide : 2≤26) mers sum
+    (mers : ∀q∈ordinary n S\C,∀j:ℕ,q+1=2^j → 31≤j ∧ j%2=1)
+    (cert : abundance C*boundary C*(1/(1-8/(3*((2:ℚ)^31-2))))*(100000135/100000000)<2) : False := by
+  have upper := small_excess hn two spec sub floor lo edge res (by decide : 2≤31) mers sum
     (by norm_num [threshold]) (by norm_num [threshold]) (by norm_num [threshold]) (by norm_num)
   let F := abundance C*boundary C
-  let M : ℚ := 1/(1-8/(3*((2:ℚ)^26-2)))
+  let M : ℚ := 1/(1-8/(3*((2:ℚ)^31-2)))
   let U : ℚ := 1/(1-4/3*threshold/(1-threshold))
   let K : ℚ := 1/(1-threshold*threshold)
   have shape : (2:ℚ) ≤ F*((1+1/(2:ℚ)^n.factorization 2)*K*M*U) := by
@@ -1482,37 +1478,28 @@ theorem contradiction {n : ℕ} {S C : Finset ℕ} (hn : Erdos1052.IsUnitaryPerf
   have u0 : 0≤U := by norm_num [U,threshold]
   have m0 : 0≤M := by norm_num [M]
   have k0 : 0≤K := by norm_num [K,threshold]
-  have bin : 1+(1:ℚ)/2^n.factorization 2 ≤ 1+1/2^64 := by
+  have bin : 1+(1:ℚ)/2^n.factorization 2 ≤ 1+1/2^48 := by
     apply add_le_add_right
     exact one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num : (1:ℚ)≤2) exp)
-  have cut : (1+(1:ℚ)/2^64)*K*M*U ≤ (12582912/12582911)*(10000007/10000000) := by norm_num [K,M,U,threshold]
+  have cut : (1+(1:ℚ)/2^48)*K*M*U ≤ (1/(1-8/(3*((2:ℚ)^31-2))))*(100000135/100000000) := by norm_num [K,M,U,threshold]
   have coeff := (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right bin k0) m0) u0).trans cut
   have pos : 0≤F := by
     refine mul_nonneg (Finset.prod_nonneg fun q _=>by positivity) (Finset.prod_nonneg fun c mc=>?_ )
-    have c2 : (2:ℚ)≤ceilingBase c := by exact_mod_cast lo c mc
+    have c2 : (2:ℚ)≤floor c := by exact_mod_cast lo c mc
     exact div_nonneg (by positivity) (by linarith)
   have result := shape.trans (mul_le_mul_of_nonneg_left coeff pos)
-  change F*(12582912/12582911)*(10000007/10000000)<2 at cert
+  change F*(1/(1-8/(3*((2:ℚ)^31-2))))*(100000135/100000000)<2 at cert
   linarith only [cert,result]
-
-end FermatBandLimit7933
-
-/- A finite bound for a repeated odd prime in the 7933--19423 branch
-of the sparse unitary-perfect problem. The result applies to all sizes
-of the repeated support. For a large Fermat seed it gives a second prime. -/
-namespace FermatSecond7933
-open Finset FermatBand7933 FermatBandCap7933 FermatBandLocal7933 FermatActualExterior
-open FermatSmoothLeaves FermatBandLimit7933
 
 private theorem core_data (p : ℕ) (mp : p∈core) : p.Prime ∧ p≠2 ∧ p≤19423 := by
   simp only [core,mem_insert,mem_singleton] at mp
   rcases mp with h|h|h|h|h|h|h|h|h|h <;> subst p <;> norm_num
 
 theorem short_window {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (two : 2∣n)
-    (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (exp : 64≤n.factorization 2)
+    (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (exp : 48≤n.factorization 2)
     (known : ∀r∈core,r∣n)
     (gap : ∀p:ℕ,p.Prime → p≠2 → p∣n → ¬p^2∣n → p<49468 → p∈core)
-    (large : ∀p∈S,1500000≤p) : threshold < ∑p∈S,invN p := by
+    (large : ∀p∈S,1000000≤p) : threshold < ∑p∈S,invN p := by
   by_contra! sum
   have base : core⊆ordinary n S := by
     intro r mr
@@ -1546,54 +1533,220 @@ theorem short_window {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect
   exact contradiction hn two spec exp sum sub lo edge rs ms cert
 
 theorem mass {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (two : 2∣n)
-    (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (exp : 64≤n.factorization 2)
+    (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (exp : 48≤n.factorization 2)
     (known : ∀r∈core,r∣n)
     (gap : ∀p:ℕ,p.Prime → p≠2 → p∣n → ¬p^2∣n → p<49468 → p∈core)
     : threshold < ∑p∈S,invN p := by
-  by_cases large : ∀p∈S,1500000≤p
+  by_cases large : ∀p∈S,1000000≤p
   · exact short_window hn two spec exp known gap large
   · push Not at large
     obtain ⟨r,mr,le⟩ := large
     have pos : (0:ℚ)<r := by exact_mod_cast ((spec r).mp mr).1.pos
-    have each : (1/1500000:ℚ)≤ invN r := one_div_le_one_div_of_le pos (by exact_mod_cast le.le)
+    have each : (1/1000000:ℚ)< invN r := one_div_lt_one_div_of_lt pos (by exact_mod_cast le)
     have summed := Finset.single_le_sum (f:=invN) (fun p (_:p∈S)=>by dsimp [invN]; positivity) mr
-    exact (by norm_num [threshold] : threshold < (1/1500000:ℚ)).trans_le (each.trans summed)
+    exact each.trans_le summed
 
 theorem bounded {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (two : 2∣n)
-    (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (exp : 64≤n.factorization 2)
+    (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (exp : 48≤n.factorization 2)
     (known : ∀r∈core,r∣n)
     (gap : ∀p:ℕ,p.Prime → p≠2 → p∣n → ¬p^2∣n → p<49468 → p∈core)
     (size : ∀p∈S,S.card+3≤p)
     (prod : (∏p∈S,(((p:ℚ)+1)/((p:ℚ)-2-(S.card:ℚ))))≤2101/2097) :
-    (∃r∈S,r≤6967495219) ∧ S.card≤3644 := by
+    (∃r∈S,r≤1903999999) ∧ S.card≤1904 := by
   have H := mass hn two spec exp known gap
   have sparse := FermatSparseCost.harmonic size prod
   have v := (lt_div_iff₀ (by positivity : (0:ℚ)<2097*((S.card:ℚ)+3))).mp (H.trans_le sparse)
-  have rank : S.card≤3644 := by
+  have rank : S.card≤1904 := by
     by_contra! bad
-    have hw : (3645:ℚ)≤S.card := by exact_mod_cast (show 3645≤S.card by omega)
+    have hw : (1905:ℚ)≤S.card := by exact_mod_cast (show 1905≤S.card by omega)
     norm_num [threshold] at v
     linarith
   refine ⟨?_,rank⟩
   by_contra! absent
-  have term (p : ℕ) (mp : p∈S) : invN p≤1/6967495220 :=
-    one_div_le_one_div_of_le (by norm_num) (by exact_mod_cast (show 6967495220≤p by have := absent p mp; omega))
-  have sum : (∑p∈S,invN p)≤(S.card:ℚ)/6967495220 := by
-    calc _ ≤ ∑p∈S,(1/6967495220:ℚ) := sum_le_sum term
+  have term (p : ℕ) (mp : p∈S) : invN p≤1/1904000000 :=
+    one_div_le_one_div_of_le (by norm_num) (by exact_mod_cast (show 1904000000≤p by have := absent p mp; omega))
+  have sum : (∑p∈S,invN p)≤(S.card:ℚ)/1904000000 := by
+    calc _ ≤ ∑p∈S,(1/1904000000:ℚ) := sum_le_sum term
          _ = _ := by simp [div_eq_mul_inv]
   have eig := H.trans_le sum
-  have bound : (S.card:ℚ)≤3644 := by exact_mod_cast rank
+  have bound : (S.card:ℚ)≤1904 := by exact_mod_cast rank
   unfold threshold at eig
   linarith
 
 theorem nonseed {n z : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (two : 2∣n)
-    (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (exp : 64≤n.factorization 2)
+    (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (exp : 48≤n.factorization 2)
     (known : ∀r∈core,r∣n)
     (gap : ∀p:ℕ,p.Prime → p≠2 → p∣n → ¬p^2∣n → p<49468 → p∈core)
     (size : ∀p∈S,S.card+3≤p)
     (prod : (∏p∈S,(((p:ℚ)+1)/((p:ℚ)-2-(S.card:ℚ))))≤2101/2097)
-    (seed : 6967495219<z) : ∃r∈S,r≠z ∧ r.Prime ∧ r^2∣n ∧ r≤6967495219 := by
+    (seed : 1903999999<z) : ∃r∈S,r≠z ∧ r.Prime ∧ r^2∣n ∧ r≤1903999999 := by
   obtain ⟨r,mr,lo⟩ := (bounded hn two spec exp known gap size prod).1
   exact ⟨r,mr,by omega,((spec r).mp mr).1,((spec r).mp mr).2.2,lo⟩
 
-end FermatSecond7933
+end FermatDeepBound7933
+
+/- A smallest repeated odd prime whose exponent is odd can itself be
+added to the ordinary window. Its first-power shift divides its true
+shift, and every odd recipient in that shift is strictly smaller. -/
+namespace FermatNearestOdd7933
+open Finset FermatBand7933 FermatOddSources FermatActualExterior
+
+private def initial (n t : ℕ) := (n.primeFactors.erase 2).filter (fun r=>r≤t)
+
+private theorem data {n t : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+    (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (mt : t∈S)
+    (least : ∀r∈S,t≤r) (odd : Odd (n.factorization t)) (lo : 25000≤t)
+    (known : ∀r∈core,r∣n) :
+    let P := initial n t
+    core⊆P ∧ t∈P ∧ (∀p∈P,p.Prime ∧ p≠2 ∧ p≤t) ∧
+    (∀p∈P,p<t → n.factorization p=1) ∧
+    (∀p∈P,5<p → p%3=1) ∧
+    (∀p∈P,∀r∈(p+1).primeFactors.erase 2,r∈P ∧ (p+1).factorization r=1) ∧
+    (∀r∈P,∀p∈P,∀q∈P,r∣p+1 → r∣q+1 → p=q) := by
+  let P := initial n t
+  have pf {p : ℕ} (mp : p∈P) : p∈n.primeFactors := mem_of_mem_erase (mem_filter.mp mp).1
+  have pr (p : ℕ) (mp : p∈P) : p.Prime ∧ p≠2 ∧ p≤t :=
+    ⟨Nat.prime_of_mem_primeFactors (pf mp),ne_of_mem_erase (mem_filter.mp mp).1,(mem_filter.mp mp).2⟩
+  have below (p : ℕ) (mp : p∈P) (lt : p<t) : n.factorization p=1 := by
+    have prime := (pr p mp).1
+    have pos := prime.factorization_pos_of_dvd hn.2.ne' (Nat.dvd_of_mem_primeFactors (pf mp))
+    by_contra! bad
+    have mem := (spec p).mpr ⟨prime,(pr p mp).2.1,(prime.pow_dvd_iff_le_factorization hn.2.ne').mpr (by omega)⟩
+    exact (least p mem).not_gt lt
+  have shift_dvd (p : ℕ) (mp : p∈P) : p+1∣shift n p := by
+    by_cases eq : p=t
+    · subst p
+      simpa [shift,add_comm] using odd.nat_add_dvd_pow_add_pow t 1
+    · have le := (pr p mp).2.2
+      simp only [shift,below p mp (by omega),pow_one,add_comm,dvd_refl]
+  have base : core⊆P := by
+    intro p mp
+    have facts : p.Prime ∧ p≠2 ∧ p≤19423 := by
+      simp only [core,mem_insert,mem_singleton] at mp
+      rcases mp with h|h|h|h|h|h|h|h|h|h <;> subst p <;> norm_num
+    exact mem_filter.mpr ⟨mem_erase.mpr ⟨facts.2.1,Nat.mem_primeFactors.mpr ⟨facts.1,known p mp,hn.2.ne'⟩⟩,facts.2.2.trans (by omega)⟩
+  have real := (spec t).mp mt
+  have tmem : t∈P := mem_filter.mpr ⟨mem_erase.mpr ⟨real.2.1,Nat.mem_primeFactors.mpr ⟨real.1,
+    (dvd_pow_self t (by decide : 2≠0)).trans real.2.2,hn.2.ne'⟩⟩,le_rfl⟩
+  have e3 := below 3 (base (by decide)) (by omega)
+  have df : 3∣shift n 5 := (by decide : 3∣5+1).trans (shift_dvd 5 (base (by decide)))
+  have res (p : ℕ) (mp : p∈P) (hi : 5<p) : p%3=1 := by
+    have not0 : p%3≠0 := by
+      intro m
+      have := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (pr p mp).1).mp (Nat.dvd_of_mod_eq_zero m)
+      omega
+    by_contra! ne
+    have dv := (show 3∣p+1 by omega).trans (shift_dvd p mp)
+    have same := unique hn Nat.prime_three (by decide) e3 (pf mp) (pf (base (by decide))) dv df
+    omega
+  have less {p r : ℕ} (mp : p∈P) (rp : r.Prime) (r2 : r≠2) (dvd : r∣p+1) : r<p := by
+    have twice := OMA.R_Erdos1052_erdos_1052_R1_H2_R1.two_mul_le rp r2 (pr p mp).1 (pr p mp).2.1 dvd
+    have := rp.two_le
+    omega
+  refine ⟨base,tmem,pr,below,res,?_,?_⟩
+  · intro p mp r mr
+    have rp := Nat.prime_of_mem_primeFactors (mem_of_mem_erase mr)
+    have r2 := ne_of_mem_erase mr
+    have dv := Nat.dvd_of_mem_primeFactors (mem_of_mem_erase mr)
+    have lt := (less mp rp r2 dv).trans_le (pr p mp).2.2
+    have rs := member hn (pf mp) rp r2 (dv.trans (shift_dvd p mp))
+    have mp' : r∈P := mem_filter.mpr ⟨rs,lt.le⟩
+    refine ⟨mp',?_⟩
+    have pos := rp.factorization_pos_of_dvd (by omega : p+1≠0) dv
+    by_contra! bad
+    have sq := (rp.pow_dvd_iff_le_factorization (by omega : p+1≠0)).mpr (by omega : 2≤(p+1).factorization r)
+    have d := (sq.trans (shift_dvd p mp)).trans (dvd_prod_of_mem (shift n) (pf mp))
+    rw [total hn] at d
+    have cop := ((Nat.coprime_primes rp Nat.prime_two).mpr r2).pow_left 2
+    have pow := (rp.pow_dvd_iff_le_factorization hn.2.ne').mp (cop.dvd_of_dvd_mul_left d)
+    have := below r mp' lt
+    omega
+  · intro r mr p mp q mq dv dw
+    have lt := (less mp (pr r mr).1 (pr r mr).2.1 dv).trans_le (pr p mp).2.2
+    exact unique hn (pr r mr).1 (pr r mr).2.1 (below r mr lt) (pf mp) (pf mq)
+      (dv.trans (shift_dvd p mp)) (dw.trans (shift_dvd q mq))
+
+theorem optional_of_odd {n t : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+    (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (mt : t∈S)
+    (least : ∀r∈S,t≤r) (odd : Odd (n.factorization t)) (lo : 49468≤t) (hi : t≤10000000)
+    (known : ∀r∈core,r∣n)
+    (gap : ∀p:ℕ,p.Prime → p≠2 → p∣n → ¬p^2∣n → p<49468 → p∈core) : t∈optional := by
+  obtain ⟨base,tmem,pr,below,res,closure,unique⟩ := data hn spec mt least odd (by omega) known
+  have gf (p : ℕ) (mp : p∈initial n t) (ub : p<49468) : p∈core := by
+    refine gap p (pr p mp).1 (pr p mp).2.1 (Nat.dvd_of_mem_primeFactors (mem_of_mem_erase (mem_filter.mp mp).1)) ?_ ub
+    intro sq
+    have e := below p mp (by omega)
+    have := ((pr p mp).1.pow_dvd_iff_le_factorization hn.2.ne').mp sq
+    omega
+  have ans := cover base (fun p mp=>⟨(pr p mp).1,(pr p mp).2.1,(pr p mp).2.2.trans hi⟩)
+    gf (fun p mp big=>res p mp (by omega)) closure unique tmem
+  exact (mem_union.mp ans).resolve_left (fun m=>by have := (by decide : ∀p∈core,p≤19423) t m; omega)
+
+private theorem small_window : ∀D∈front.powerset,∀j:Fin 16,
+    let p := 2^j.val*(∏r∈D,r)-1
+    25000≤p → p<49468 → p%3=1 → ∃d∈({5,7,17}:Finset ℕ),1<d ∧ d<p ∧ d∣p := by decide +kernel
+
+theorem classify {n t : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+    (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (mt : t∈S)
+    (least : ∀r∈S,t≤r) (odd : Odd (n.factorization t)) (lo : 25000≤t) (hi : t≤10000000)
+    (known : ∀r∈core,r∣n)
+    (gap : ∀p:ℕ,p.Prime → p≠2 → p∣n → ¬p^2∣n → p<49468 → p∈core) : t∈optional := by
+  by_cases large : 49468≤t
+  · exact optional_of_odd hn spec mt least odd large hi known gap
+  obtain ⟨base,tmem,pr,below,res,closure,uni⟩ := data hn spec mt least odd lo known
+  let D := (t+1).primeFactors.erase 2
+  let k := (t+1).factorization 2
+  have incl : D⊆front := by
+    intro r mr
+    obtain ⟨mP,_⟩ := closure t tmem r mr
+    obtain ⟨rp,r2,_⟩ := pr r mP
+    have rd := Nat.dvd_of_mem_primeFactors (mem_of_mem_erase mr)
+    have tp := pr t tmem
+    have twice := OMA.R_Erdos1052_erdos_1052_R1_H2_R1.two_mul_le rp r2 tp.1 tp.2.1 rd
+    have less : r<t := by have := rp.two_le; omega
+    have rr : r∈core := by
+      apply gap r rp r2 (Nat.dvd_of_mem_primeFactors (mem_of_mem_erase (mem_filter.mp mP).1)) _ (by omega)
+      intro sq
+      have e := below r mP less
+      have := (rp.pow_dvd_iff_le_factorization hn.2.ne').mp sq
+      omega
+    have notUsed : r∉blocked := by
+      intro used
+      have knownParent : ∀u∈blocked,∃v∈core,u∣v+1 := by decide +kernel
+      obtain ⟨v,mv,dv⟩ := knownParent r used
+      have eq := uni r mP t tmem v (base mv) rd dv
+      have l := (by decide : ∀u∈core,u≤19423) v mv
+      omega
+    exact (by decide : ∀u∈core,u∉blocked → u∈front) r rr notUsed
+  have tp := pr t tmem
+  have m2 : 2∈(t+1).primeFactors := Nat.mem_primeFactors.mpr
+    ⟨Nat.prime_two,(tp.1.odd_of_ne_two tp.2.1).add_one.two_dvd,by omega⟩
+  have fac : t+1=2^k*(∏r∈D,r) := by
+    calc t+1=∏r∈(t+1).primeFactors,r^(t+1).factorization r := Nat.prod_primeFactors_pow_factorization (by omega)
+         _=2^k*∏r∈D,r^(t+1).factorization r := (Finset.mul_prod_erase _ _ m2).symm
+         _=_ := by congr 1; exact prod_congr rfl (fun r mr=>by rw [(closure t tmem r mr).2,pow_one])
+  have klt : k<16 := by
+    by_contra! no
+    have pow := Nat.pow_le_pow_right (by decide : 0<2) no
+    have cap := Nat.le_of_dvd (by omega : 0<t+1) (Nat.ordProj_dvd (t+1) 2)
+    change 2^k≤t+1 at cap
+    norm_num at pow
+    omega
+  have check := small_window D (mem_powerset.mpr incl) ⟨k,klt⟩
+  change 25000≤2^k*(∏r∈D,r)-1 → 2^k*(∏r∈D,r)-1<49468 → (2^k*(∏r∈D,r)-1)%3=1 →
+    ∃d∈({5,7,17}:Finset ℕ),1<d ∧ d<2^k*(∏r∈D,r)-1 ∧ d∣2^k*(∏r∈D,r)-1 at check
+  rw [←fac,Nat.add_sub_cancel] at check
+  obtain ⟨d,_,dl,dh,dv⟩ := check lo (by omega) (res t tmem (by omega))
+  rcases (Nat.dvd_prime tp.1).mp dv with h|h <;> omega
+
+theorem four_below_million {n t : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+    (spec : ∀p:ℕ,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n) (mt : t∈S)
+    (least : ∀r∈S,t≤r) (odd : Odd (n.factorization t)) (lo : 25000≤t) (hi : t<1000000)
+    (known : ∀r∈core,r∣n)
+    (gap : ∀p:ℕ,p.Prime → p≠2 → p∣n → ¬p^2∣n → p<49468 → p∈core) :
+    t∈({63463,131071,155383,524287}:Finset ℕ) ∧ t%12=7 := by
+  have m := classify hn spec mt least odd lo (by omega) known gap
+  exact (by decide : ∀p∈optional,p<1000000 →
+    p∈({63463,131071,155383,524287}:Finset ℕ) ∧ p%12=7) t m hi
+
+end FermatNearestOdd7933
