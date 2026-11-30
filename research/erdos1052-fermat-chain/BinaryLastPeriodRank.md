@@ -1,0 +1,7 @@
+# Necessary prime divisors at the remaining period
+
+Under the eight hypotheses of the low branch, suppose $2^{v_2(n)}+1$ has a square prime divisor. The repeated partner is $y=1543489$. Each of the five primes $131071$, $155383$, $262147$, $524287$, and $197566591$ must divide $n$ to exponent one. A complete list of 72 possible ordinary primes outside the ten-prime core up to $10^{12}$ suffices to prove these five inclusions by rational abundance comparisons. [Partner identification](BinaryLastPeriod.lean) · [List completeness](BinaryFixedPool8039Complete.lean) · [Forced divisors](BinaryFixed8039Required.lean)
+
+Write $v_2(n)=16m$. The number of odd primes that divide $n$ to exponent one is at least $7\Omega(m)+30$, where $\Omega$ counts prime factors with multiplicity. In particular there must be at least 44 such primes. The bound compares the lower estimate $198529729136\cdot193^{\Omega(m)-2}$ for $v_2(n)$ with an upper estimate in terms of the number of ordinary primes. The cases $\Omega(m)=2,3$ use the even parity of this count. [Formal count](BinaryLastPeriodRank.lean)
+
+The exponent of $1543489$ in $n$ is divisible by $65536$. The exponent of $65537$ is divisible by $1024$. Neither of the two odd repeated prime powers, when increased by one, is divisible by the other prime. The phase tests use ordinary-prime divisibility, occupied suppliers, and the absence of certain residues modulo three. [Exponent tests](FermatFixed8039Higher.lean) · [Mutual divisibility exclusions](FermatFixed8039Cross.lean)
