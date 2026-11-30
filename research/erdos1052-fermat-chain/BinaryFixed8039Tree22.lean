@@ -23,17 +23,17 @@ theorem node22 {X : Finset ℕ} (c : Context X) (h : Bounds X set15 set428) : go
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 3000000 in
 theorem node283 {X : Finset ℕ} (c : Context X) (h : Bounds X set58 set398) : goalBox X := by
-  exact c.fail set58 h.lower 28523944375471342918186423932746525468203902183266994773188149248 14261972193095895982591903973714034246453112991901598665361739659 30 220 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  exact c.fail set58 h.lower 28523944375471342918186423932746525468203902183266994773188149248 14261972193095895982591903973714034246453112991901598665361739659 30 220 (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 3000000 in
 theorem node285 {X : Finset ℕ} (c : Context X) (h : Bounds X set66 set393) : goalBox X := by
-  exact c.fail set66 h.lower 6963853607292808329635357405455694694385718306461668645797888 3481926806523491200410477401925375006923524729964879628379387 30 208 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  exact c.fail set66 h.lower 6963853607292808329635357405455694694385718306461668645797888 3481926806523491200410477401925375006923524729964879628379387 30 208 (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 3000000 in
 theorem node287 {X : Finset ℕ} (c : Context X) (h : Bounds X set73 set396) : goalBox X := by
-  exact c.fail set73 h.lower 57047018282524068220585790587194296140629291346341326867438501888 28523509165264208244071759125697845677705751777645715882310700939 30 221 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  exact c.fail set73 h.lower 57047018282524068220585790587194296140629291346341326867438501888 28523509165264208244071759125697845677705751777645715882310700939 30 221 (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 3000000 in

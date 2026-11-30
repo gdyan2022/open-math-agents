@@ -83,7 +83,7 @@ theorem node19 {X : Finset ℕ} (c : Context X) (h : Bounds X set12 set430) : go
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 3000000 in
 theorem node315 {X : Finset ℕ} (c : Context X) (h : Bounds X set59 set392) : goalBox X := by
-  exact c.fail set59 h.lower 7130986093867835729546605983186631367050975545816748693297037312 3565493050730235692752780440446195245559558030690678553065651227 30 218 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  exact c.fail set59 h.lower 7130986093867835729546605983186631367050975545816748693297037312 3565493050730235692752780440446195245559558030690678553065651227 30 218 (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 3000000 in

@@ -60,12 +60,12 @@ theorem node311 {X : Finset ℕ} (c : Context X) (h : Bounds X set27 set407) : g
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 3000000 in
 theorem node324 {X : Finset ℕ} (c : Context X) (h : Bounds X set53 set382) : goalBox X := by
-  exact c.fail set53 h.lower 25333965273388189585450987178913660420600214061056 12666982661979226039091633140427242041634953143041 31 170 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  exact c.fail set53 h.lower 25333965273388189585450987178913660420600214061056 12666982661979226039091633140427242041634953143041 31 170 (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 3000000 in
 theorem node327 {X : Finset ℕ} (c : Context X) (h : Bounds X set67 set377) : goalBox X := by
-  exact c.fail set67 h.lower 222846715752514052489898641738940362883767978833290223652175872 111423358045097874774910176031890514200760857551116953575533753 30 213 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  exact c.fail set67 h.lower 222846715752514052489898641738940362883767978833290223652175872 111423358045097874774910176031890514200760857551116953575533753 30 213 (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 3000000 in

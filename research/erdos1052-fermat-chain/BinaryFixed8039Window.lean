@@ -18,7 +18,7 @@ structure Context (X : Finset ℕ) : Prop where
   sub : X⊆w.pool.toFinset
   high : ratio X≤target
   low : target*(1-budget 100000000000000 (available X).card pureCost) ≤ repeatFactor*ratio X
-  fail : ∀S:Finset ℕ,S⊆X → ∀N d R b:ℕ,53≤R+(core∪S).card → 0<d →
+  fail : ∀S:Finset ℕ,S⊆X → ∀N d R b:ℕ, 7≤R → 2≤b → 53≤R+(core∪S).card → 0<d →
     (∏p∈core∪S,FermatAdaptiveSeparation.unit p)=FermatAdaptiveSeparation.ratio N d →
     2*R*d≤2^b → b*2^(R-1)<198529729136 → False
 theorem legal {n m : ℕ} (h : Branch n 1543489 m) : selected n w.pool.toFinset ⊆ outside n 1543489 := by
@@ -50,7 +50,7 @@ theorem context {n m : ℕ} (h : Branch n 1543489 m) (bad : ¬Squarefree (seed n
     (fun p mem cap=>List.mem_toFinset.mpr (pool h p mem cap)) grid cut (fun d mem=>ok d (g mem)) (by decide +kernel)
   obtain ⟨need,clash⟩:=selected_constraints h w.pool.toFinset lg
   refine ⟨⟨need,clash⟩,filter_subset _ _,hi,lo,?_⟩
-  intro S ss N d R b count dp num cap lt
+  intro S ss N d R b _ _ count dp num cap lt
   have su : core∪S⊆ordinary n {65537,1543489} := union_subset (base h) (fun _ s=> (mem_sdiff.mp (lg (ss s))).1)
   have bound:=FermatPrefixComponent.estimate h (core∪S) su few count dp num cap
   exact bad (FermatLastBinaryPeriod.squarefree_below h (bound.trans_lt lt))
