@@ -16,7 +16,7 @@ theorem twice {b:ℕ} (odd:Odd b) (k:ℕ):2*first b k=b^(2^k)+1:=by
   have po:=Nat.odd_iff.mp (odd.pow (n:=2^k))
   omega
 
-private theorem missing_edge {n m p:ℕ} (h:Branch n y m) (po:p∈ordinary n {65537,y})
+theorem missing_edge {n m p:ℕ} (h:Branch n y m) (po:p∈ordinary n {65537,y})
     (large:607<p) : ∀r∈targets,¬r∣p+1:=by
   have mp:=mem_of_mem_erase (mem_filter.mp po).1
   have pf {q:ℕ} (pr:q.Prime) (dv:q∣n):q∈n.primeFactors:=
@@ -46,47 +46,44 @@ private theorem missing_edge {n m p:ℕ} (h:Branch n y m) (po:p∈ordinary n {65
   · exact excluded (r:=631) (by norm_num1) (by decide) (by decide) (by decide) dv
   · exact excluded (by norm_num1) (by decide) (by decide) (by decide) dv
 
-theorem two {n m:ℕ} (h:Branch n y m) :
-    let f:=n.factorization 65537
-    let k:=f.factorization 2
-    2 ≤ (first 65537 k).primeFactors.card:=by
-  let f:=n.factorization 65537
+theorem initial_gain {n m b M:ℕ} (h:Branch n y m) (mem:b∈({65537,y}:Finset ℕ))
+    (g:FermatFixed8039Rows.Good n b M) (lb:1215≤b)
+    (obstruction:∃w:ℕ,w.Coprime 2 ∧ w∣b^(2^(n.factorization b).factorization 2)+3 ∧
+      ∀q∈ordinary n {65537,y},607<q → ¬w∣q+1) :
+    2 ≤ (first b ((n.factorization b).factorization 2)).primeFactors.card:=by
+  let f:=n.factorization b
   let k:=f.factorization 2
-  let T:=first 65537 k
+  let T:=first b k
   change 2 ≤ T.primeFactors.card
-  have rep:=(h.repeats 65537).mp (by simp)
+  have rep:=(h.repeats b).mp mem
   have ge:2 ≤ f:=(rep.1.pow_dvd_iff_le_factorization h.perfect.2.ne').mp rep.2.2
-  have k13:13 ≤ k:=(Nat.prime_two.pow_dvd_iff_le_factorization (by omega : f≠0)).mp
-    (FermatFixed8039FixedPhase.phases h).1
   let v:=ordCompl[2] f
   have split:2^k*v=f:=Nat.ordProj_mul_ordCompl_eq_self f 2
   have vo:Odd v:=Nat.not_even_iff_odd.mp (fun ev=>Nat.not_dvd_ordCompl Nat.prime_two (by omega : f≠0) ev.two_dvd)
-  have shape:2*T=65537^(2^k)+1:=twice (by decide) k
-  have g:=(FermatFixed8039Rows.rows h).2
-  have full:2*half n 65537=65537^f+1:=by
+  have shape:2*T=b^(2^k)+1:=twice (rep.1.odd_of_ne_two rep.2.1) k
+  have full:2*half n b=b^f+1:=by
     have form:=g.2.2.1
     rw [Nat.prod_primeFactors_of_squarefree g.2.1] at form
     simpa only [shift,add_comm (1:ℕ)] using form.symm
-  have td:T∣half n 65537:=by
+  have td:T∣half n b:=by
     apply Nat.dvd_of_mul_dvd_mul_left (by decide : 0<2)
     rw [shape,full,←split,pow_mul]
-    simpa only [one_pow] using vo.nat_add_dvd_pow_add_pow (65537^(2^k)) 1
+    simpa only [one_pow] using vo.nat_add_dvd_pow_add_pow (b^(2^k)) 1
   have sf:=g.2.1.squarefree_of_dvd td
   have lower:607<T:=by
     have vpos:1 ≤ 2^k:=Nat.one_le_two_pow
-    have lb:=Nat.pow_le_pow_right (by decide : 0<65537) vpos
+    have lb:=Nat.pow_le_pow_right (by omega : 0<b) vpos
     rw [pow_one] at lb
     omega
   have off:¬T.Prime:=by
     intro tp
-    have zn:half n 65537≠0:=g.2.1.ne_zero
+    have zn:half n b≠0:=g.2.1.ne_zero
     have po: T∈ordinary n {65537,y}:=(mem_sdiff.mp (g.2.2.2.1 T (Nat.mem_primeFactors.mpr ⟨tp,td,zn⟩)).1).1
-    obtain ⟨w,wm,dv⟩:=cover k13
-    have cop:∀r∈targets,r.Coprime 2:=by decide
+    obtain ⟨w,wc,dv,blocked⟩:=obstruction
     have fullw:w∣2*(T+1):=by
-      have eq:2*(T+1)=65537^(2^k)+3:=by omega
+      have eq:2*(T+1)=b^(2^k)+3:=by omega
       rwa [eq]
-    exact missing_edge h po lower w wm ((cop w wm).dvd_of_dvd_mul_left fullw)
+    exact blocked T po lower (wc.dvd_of_dvd_mul_left fullw)
   by_contra! small
   obtain ⟨p,pp,pd⟩:=Nat.exists_prime_and_dvd (by omega : T≠1)
   have pos:=Finset.card_pos.mpr ⟨p,Nat.mem_primeFactors.mpr ⟨pp,pd,(by omega : T≠0)⟩⟩
@@ -95,6 +92,20 @@ theorem two {n m:ℕ} (h:Branch n y m) :
   have product:=Nat.prod_primeFactors_of_squarefree sf
   rw [eq,prod_singleton] at product
   exact off (product ▸ Nat.prime_of_mem_primeFactors tm)
+
+theorem two {n m:ℕ} (h:Branch n y m) :
+    let f:=n.factorization 65537
+    let k:=f.factorization 2
+    2 ≤ (first 65537 k).primeFactors.card:=by
+  let f:=n.factorization 65537
+  have rep:=(h.repeats 65537).mp (by simp)
+  have ge:2 ≤ f:=(rep.1.pow_dvd_iff_le_factorization h.perfect.2.ne').mp rep.2.2
+  have k13:13 ≤ f.factorization 2:=(Nat.prime_two.pow_dvd_iff_le_factorization (by omega : f≠0)).mp
+    (FermatFixed8039FixedPhase.phases h).1
+  obtain ⟨w,wm,dv⟩:=cover k13
+  have cop:∀r∈targets,r.Coprime 2:=by decide
+  exact initial_gain h (by simp) (FermatFixed8039Rows.rows h).2 (by decide)
+    ⟨w,cop w wm,dv,fun _ pm low=>missing_edge h pm low w wm⟩
 
 end FermatFixed8039LeastLayer
 #print axioms FermatFixed8039LeastLayer.two
