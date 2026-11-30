@@ -1,0 +1,92 @@
+import BinaryComponentLookahead
+import LowBinaryRankBounds
+
+/-! A finite sequence of upper bounds for individual residual components
+terminates at a contradiction with a lower bound on their whole product.
+The one-step reciprocal inequality follows the component lookahead proof. -/
+namespace FermatRankMassLookahead
+open Finset FermatAdaptiveSeparation
+
+def check (A L R D V:ℕ) (score:ℚ) : List ℕ → Bool
+  | [] => decide (V.size+(2*R*D).size*(2^R-1)≤A)
+  | u::us => decide (score<2*(1-(R:ℚ)/((u:ℚ)+1))) &&
+    (decide (u<L) || check A L (R-1) (D*u) (V*u) (score*unit L) us)
+
+private theorem next {U:Finset ℕ} {w:ℕ→ℕ} {N d R u:ℕ} {score:ℚ}
+    (cnt:U.card≤R) (rate:ratio N d≤ score) (perfect:ratio N d*(∏p∈U,unit (w p))=2)
+    (gap:score<2*(1-(R:ℚ)/((u:ℚ)+1))) : ∃p∈U,w p≤u:=by
+  by_contra! miss
+  have mass:=FermatEleventhAbundance.tail_product (fun p=>1/(w p:ℚ)) U
+    (fun p=>one_div_nonneg.mpr (Nat.cast_nonneg _))
+  have nn:0≤ratio N d:=div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+  have z:=mul_le_mul_of_nonneg_left mass nn
+  change ratio N d*((∏p∈U,unit (w p))*(1-∑p∈U,1/(w p:ℚ)))≤ratio N d*1 at z
+  rw [←mul_assoc,perfect,mul_one] at z
+  have upper:(∑p∈U,1/(w p:ℚ))≤(R:ℚ)/((u:ℚ)+1):=by
+    calc _ ≤ ∑_p∈U,1/((u:ℚ)+1) := sum_le_sum (fun p mp=>one_div_le_one_div_of_le
+             (by positivity) (by exact_mod_cast miss p mp))
+         _ = (U.card:ℚ)/((u:ℚ)+1) := by rw [sum_const,nsmul_eq_mul]; ring
+         _ ≤ _ := div_le_div_of_nonneg_right (by exact_mod_cast cnt) (by positivity)
+  linarith only [z,upper,rate,gap]
+
+theorem impossible {U:Finset ℕ} {w:ℕ→ℕ} {N d D R V A L:ℕ} {score:ℚ}
+    (steps:List ℕ) (good:check A L R D V score steps=true) (lp:0<L)
+    (minW:∀q∈U,L≤w q) (big:2^A<V*(∏p∈U,w p))
+    (den:0<d) (cap:d≤D) (cnt:U.card≤R) (rate:ratio N d≤ score)
+    (perfect:ratio N d*(∏q∈U,unit (w q))=2) : False:=by
+  induction steps generalizing U N d D R V score with
+  | nil =>
+    obtain ⟨T,sub,eq,small⟩:=UnitarySelectedComponents.select den cap cnt
+      (fun q hq=>lp.trans_le (minW q hq)) perfect U.card le_rfl
+    rw [eq_of_subset_of_card_le sub eq.ge] at small
+    have lo:=of_decide_eq_true (show decide (V.size+(2*R*D).size*(2^R-1)≤A)=true from good)
+    have comp:(∏q∈U,w q)≤2^((2*R*D).size*(2^R-1)):=by
+      rw [pow_mul]
+      exact (small.trans (Nat.pow_le_pow_left (Nat.lt_size_self _).le _)).trans
+        (Nat.pow_le_pow_right (by positivity) (Nat.sub_le_sub_right (Nat.pow_le_pow_right (by decide) cnt) 1))
+    have cmp:=Nat.mul_le_mul (Nat.lt_size_self V).le comp
+    rw [←pow_add] at cmp
+    exact (not_le_of_gt big) (cmp.trans (Nat.pow_le_pow_right (by decide) lo))
+  | cons u us ih =>
+    obtain ⟨test,more⟩:=Bool.and_eq_true_iff.mp good
+    obtain ⟨q,qm,qu⟩:=next cnt rate perfect (of_decide_eq_true test)
+    have low:=minW q qm
+    have step:=Bool.or_eq_true_iff.mp more
+    rcases step with done|rec
+    · exact (not_lt_of_ge (low.trans qu)) (of_decide_eq_true done)
+    have qp:=lp.trans_le low
+    have count:(U.erase q).card≤R-1:=by rw [card_erase_of_mem qm]; omega
+    have total:ratio (N*(w q+1)) (d*w q)*(∏t∈U.erase q,unit (w t))=2:=by
+      rw [←join den qp,mul_assoc,mul_prod_erase U (fun t=>unit (w t)) qm]
+      exact perfect
+    have grow:2^A<(V*u)*(∏p∈U.erase q,w p):=by
+      rw [←mul_prod_erase U w qm,←Nat.mul_assoc] at big
+      exact big.trans_le (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ qu))
+    have sm:unit (w q)≤unit L:=add_le_add (le_refl (1:ℚ)) (one_div_le_one_div_of_le (by exact_mod_cast lp)
+      (by exact_mod_cast low))
+    have nn:0≤ratio N d:=div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+    have nn2:0≤unit (w q):=add_nonneg zero_le_one (by positivity)
+    have r2:ratio (N*(w q+1)) (d*w q)≤ score*unit L:=by
+      rw [←join den qp]
+      exact mul_le_mul rate sm nn2 (nn.trans rate)
+    exact ih rec (fun t ht=>minW t (mem_of_mem_erase ht)) grow (Nat.mul_pos den qp)
+      (Nat.mul_le_mul cap qu) count r2 total
+
+theorem abundance_floor {U:Finset ℕ} {w:ℕ→ℕ} {N d L:ℕ} (pos:∀p∈U,0<w p)
+    (rate:ratio N d*(∏p∈U,unit (w p))=2)
+    (low:1<L) (test:2<ratio N d*unit (L-1)) : ∀q∈U,L≤w q:=by
+  intro q qm
+  by_contra! below
+  have one (p:ℕ):1≤unit (w p):=le_add_of_nonneg_right (by positivity)
+  have rest:=one_le_prod (s:=U.erase q) (f:=fun p=>unit (w p)) (fun p _=>one p)
+  have cp:unit (L-1)≤unit (w q):=add_le_add (le_refl (1:ℚ)) (one_div_le_one_div_of_le
+    (by exact_mod_cast pos q qm) (by exact_mod_cast (show w q≤L-1 by omega)))
+  have full:unit (w q)≤∏t∈U,unit (w t):=by
+    rw [←mul_prod_erase U (fun p=>unit (w p)) qm]
+    exact le_mul_of_one_le_right (zero_le_one.trans (one q)) rest
+  have nn:0≤ratio N d:=div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+  exact (not_le_of_gt test) ((mul_le_mul_of_nonneg_left (cp.trans full) nn).trans rate.le)
+
+end FermatRankMassLookahead
+#print axioms FermatRankMassLookahead.impossible
+#print axioms FermatRankMassLookahead.abundance_floor
