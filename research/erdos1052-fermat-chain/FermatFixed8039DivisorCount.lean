@@ -86,26 +86,24 @@ private theorem apart {n x M p t:ℕ} (g:Good n x M) (hp:p∈(half n x).primeFac
   rw [(g.2.2.2.2 t ht ne).gcd_eq_one] at a
   exact (Nat.prime_of_mem_primeFactors hp).not_dvd_one a
 
-theorem packing {n m W:ℕ} (h:Branch n y m)
-    (cut:∀p∈ordinary n {65537,y},p≤W →
-      ¬p∣seed n ∧ ¬p∣shift n y ∧ ¬p∣shift n 65537) :
-    (roots n y).card+(oddPart (n.factorization y)).divisors.card+
-      (oddPart (n.factorization 65537)).divisors.card ≤
-        ((outside n y).filter (fun p=>W<p)).card:=by
-  classical
-  obtain ⟨gy,gz⟩:=rows h
-  let B:=roots n y
-  let Y:=(half n y).primeFactors
-  let Z:=(half n 65537).primeFactors
-  have count {x M:ℕ} (g:Good n x M) (rep:x∈({65537,y}:Finset ℕ))
+theorem one_row {n m x M:ℕ} (h:Branch n y m) (g:Good n x M) (rep:x∈({65537,y}:Finset ℕ))
       (base:3≤x) (ev:2∣n.factorization x) :
       (oddPart (n.factorization x)).divisors.card≤(half n x).primeFactors.card:=by
     obtain ⟨pr,nt,sq⟩:=(h.repeats x).mp rep
     have pos:2 ≤ n.factorization x:=(pr.pow_dvd_iff_le_factorization h.perfect.2.ne').mp sq
     exact half_count base (pr.odd_of_ne_two nt) (by omega) ev
       (by simpa only [shift,add_comm (1:ℕ)] using row_form g)
-  have yc:=count gy (by simp) (by decide) ((by decide : 2∣65536).trans (FermatFixed8039Higher.partner_phase h))
-  have zc:=count gz (by simp) (by decide) ((by decide : 2∣1024).trans (FermatFixed8039Higher.fixed_phase h))
+
+theorem row_total {n m W:ℕ} (h:Branch n y m)
+    (cut:∀p∈ordinary n {65537,y},p≤W →
+      ¬p∣seed n ∧ ¬p∣shift n y ∧ ¬p∣shift n 65537) :
+    (roots n y).card+(half n y).primeFactors.card+(half n 65537).primeFactors.card ≤
+        ((outside n y).filter (fun p=>W<p)).card:=by
+  classical
+  obtain ⟨gy,gz⟩:=rows h
+  let B:=roots n y
+  let Y:=(half n y).primeFactors
+  let Z:=(half n 65537).primeFactors
   have zn:65537∈n.primeFactors:=by
     obtain ⟨pr,_,sq⟩:=(h.repeats 65537).mp (by simp)
     exact Nat.mem_primeFactors.mpr ⟨pr,(dvd_pow_self 65537 (by decide : 2≠0)).trans sq,h.perfect.2.ne'⟩
@@ -136,9 +134,18 @@ theorem packing {n m W:ℕ} (h:Branch n y m)
     exact place.2.elim b (fun c=>c.elim u v)
   have cap:=card_le_card sub
   rw [card_union_of_disjoint byz,card_union_of_disjoint yz] at cap
-  change B.card+_+_ ≤ _
-  change _≤Y.card at yc
-  change _≤Z.card at zc
+  simpa only [add_assoc] using cap
+
+theorem packing {n m W:ℕ} (h:Branch n y m)
+    (cut:∀p∈ordinary n {65537,y},p≤W →
+      ¬p∣seed n ∧ ¬p∣shift n y ∧ ¬p∣shift n 65537) :
+    (roots n y).card+(oddPart (n.factorization y)).divisors.card+
+      (oddPart (n.factorization 65537)).divisors.card ≤
+        ((outside n y).filter (fun p=>W<p)).card:=by
+  obtain ⟨gy,gz⟩:=rows h
+  have yc:=one_row h gy (by simp) (by decide) ((by decide : 2∣65536).trans (FermatFixed8039Higher.partner_phase h))
+  have zc:=one_row h gz (by simp) (by decide) ((by decide : 2∣1024).trans (FermatFixed8039Higher.fixed_phase h))
+  have all:=row_total h cut
   omega
 
 theorem above {n m W:ℕ} (h:Branch n y m)
@@ -154,3 +161,5 @@ theorem above {n m W:ℕ} (h:Branch n y m)
 end FermatFixed8039DivisorCount
 #print axioms FermatFixed8039DivisorCount.half_count
 #print axioms FermatFixed8039DivisorCount.above
+
+#print axioms FermatFixed8039DivisorCount.row_total
