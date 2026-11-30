@@ -12,14 +12,15 @@ open FermatFixed8039Phase (y)
 open FermatActualExterior FermatOddSources FermatBand7933
 open OMA.R_Erdos1052_erdos_1052_R2_H1_R3_H1_R4 (double_cyclo_dvd cyclo_order exceptional_once)
 
-theorem layer_bound {n m d W D:ℕ} (h:Branch n y m) (dm:d∣m) (big:y<2*d)
+abbrev eligible (d:ℕ) : Prop :=
+  y<2*d ∨ (FermatFixed8039BinaryBlocks.rank y≠d ∧ FermatFixed8039BinaryBlocks.rank 65537≠d)
+
+theorem layer_at {n m d W D:ℕ} (h:Branch n y m) (dm:d∣m) (dp:0<d) (good:eligible d)
     (cap:∀p∈ranked n y d,p≤W)
     (frac:∃N den:ℕ,0<den ∧ den≤2^D ∧ (∏p∈smallPrimes n y W,unit p)=ratio N den):
     value 65536 (2*d)≤(2*d)*2^D:=by
   classical
   let V:=value 65536 (2*d)
-  have yp:0<y:=by decide
-  have dp:0<d:=by omega
   have od:Odd d:=Nat.not_even_iff_odd.mp (fun ev=>h.odd.not_two_dvd_nat (ev.two_dvd.trans dm))
   have div:V∣65536^d+1:=double_cyclo_dvd dp (by decide)
   have bin:V∣seed n:=div.trans (by
@@ -43,15 +44,18 @@ theorem layer_bound {n m d W D:ℕ} (h:Branch n y m) (dm:d∣m) (big:y<2*d)
     rw [ord] at lower
     have pr:=pp.two_le
     have lo:=Nat.le_of_dvd (by omega : 0<p-1) lower
-    have pz:p≠65537:=by
-      have yz:65537<y:=by decide
-      omega
-    have py:p≠y:=by omega
+    have phase:FermatFixed8039BinaryBlocks.rank p=d:=signed_order od root ord
+    have exceptional:p≠y ∧ p≠65537:=by
+      rcases good with big|phases
+      · have zy:65537<y:=by decide
+        exact ⟨by omega,by omega⟩
+      · exact ⟨fun eq=>phases.1 (eq ▸ phase),fun eq=>phases.2 (eq ▸ phase)⟩
+    obtain ⟨py,pz⟩:=exceptional
     have mem:=member h.perfect (FermatK4CutoffPrimes.binary h) pp nt
       (by simpa only [seed,shift,add_comm (1:ℕ)] using pd.trans bin)
     have om:p∈ordinary n {65537,y}:=mem_filter.mpr ⟨mem,by simp [pz,py]⟩
     have rm:p∈roots n y:=mem_filter.mpr ⟨mem_sdiff.mpr ⟨om,fun hc=>base_free h hc (pd.trans bin)⟩,pd.trans bin⟩
-    exact mem_filter.mpr ⟨rm,signed_order od root ord⟩
+    exact mem_filter.mpr ⟨rm,phase⟩
   have sf:Squarefree V:=by
     apply Nat.squarefree_iff_prime_squarefree.mpr
     intro p pp square
@@ -89,17 +93,22 @@ theorem layer_bound {n m d W D:ℕ} (h:Branch n y m) (dm:d∣m) (big:y<2*d)
   rw [←entire]
   exact Nat.mul_le_mul (Nat.le_of_dvd (by positivity) ad) ((Nat.le_of_dvd positive bd).trans bound)
 
+theorem layer_bound {n m d W D:ℕ} (h:Branch n y m) (dm:d∣m) (big:y<2*d)
+    (cap:∀p∈ranked n y d,p≤W)
+    (frac:∃N den:ℕ,0<den ∧ den≤2^D ∧ (∏p∈smallPrimes n y W,unit p)=ratio N den):
+    value 65536 (2*d)≤(2*d)*2^D:=by
+  have pos:0<y:=by decide
+  exact layer_at h dm (by omega) (Or.inl big) cap frac
+
 set_option exponentiation.threshold 16000 in
-theorem primitive {n m d W D C:ℕ} (h:Branch n y m) (dm:d∣m) (big:y<2*d) (idx:2*d≤2^C)
+theorem primitive_at {n m d W D C:ℕ} (h:Branch n y m) (dm:d∣m) (dp:0<d) (good:eligible d) (idx:2*d≤2^C)
     (room:D+C≤15999*((2*d).totient/1000))
     (frac:∃N den:ℕ,0<den ∧ den≤2^D ∧ (∏p∈smallPrimes n y W,unit p)=ratio N den):
     ∃p∈ranked n y d,W<p:=by
   by_contra! small
-  have bound:=layer_bound h dm big small frac
-  have dp:1<2*d:=by
-    have pos:0<y:=by decide
-    omega
-  have top:=sub_one_pow_totient_lt_natAbs_cyclotomic_eval (n:=2*d) (q:=65536) dp (by decide)
+  have bound:=layer_at h dm dp good small frac
+  have topIndex:1<2*d:=by omega
+  have top:=sub_one_pow_totient_lt_natAbs_cyclotomic_eval (n:=2*d) (q:=65536) topIndex (by decide)
   change 65535^(2*d).totient<value 65536 (2*d) at top
   let f:=(2*d).totient
   have enough:(2*d)*2^D≤65535^f:=by
@@ -111,6 +120,15 @@ theorem primitive {n m d W D C:ℕ} (h:Branch n y m) (dm:d∣m) (big:y<2*d) (idx
          _=65535^(1000*(f/1000)):=(pow_mul _ _ _).symm
          _≤65535^f:=Nat.pow_le_pow_right (by decide) (Nat.mul_div_le f 1000)
   exact (not_lt_of_ge (bound.trans enough)) top
+theorem primitive {n m d W D C:ℕ} (h:Branch n y m) (dm:d∣m) (big:y<2*d) (idx:2*d≤2^C)
+    (room:D+C≤15999*((2*d).totient/1000))
+    (frac:∃N den:ℕ,0<den ∧ den≤2^D ∧ (∏p∈smallPrimes n y W,unit p)=ratio N den):
+    ∃p∈ranked n y d,W<p:=by
+  have pos:0<y:=by decide
+  exact primitive_at h dm (by omega) (Or.inl big) idx room frac
+
 end FermatPrimitiveSourceWindow
+#print axioms FermatPrimitiveSourceWindow.layer_at
+#print axioms FermatPrimitiveSourceWindow.primitive_at
 #print axioms FermatPrimitiveSourceWindow.layer_bound
 #print axioms FermatPrimitiveSourceWindow.primitive
