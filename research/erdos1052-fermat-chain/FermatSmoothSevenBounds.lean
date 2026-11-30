@@ -21,6 +21,14 @@ private theorem calc_grid (L J K:ℕ):FermatSmoothSevenGrid.count L J K=evaluate
 
 set_option maxRecDepth 16000 in
 set_option maxHeartbeats 6000000 in
+theorem partner_cap:FermatSmoothSevenGrid.count 555 35 27≤43607:=by rw [calc_grid]; decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 6000000 in
+theorem mixed_cap:FermatSmoothSevenGrid.count 5475 343 267≤36222732:=by rw [calc_grid]; decide +kernel
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 6000000 in
 set_option exponentiation.threshold 6000 in
 theorem mixed {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)):
     ∃p∈ranked n y (8039*y),10^1648<p:=by
@@ -29,7 +37,7 @@ theorem mixed {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)):
   have form:(2*(8039*y)).totient=8038*(y-1):=by
     rw [Nat.totient_mul (by decide : (2:ℕ).Coprime (8039*y)),Nat.totient_mul (by decide +kernel : (8039:ℕ).Coprime y),
       Nat.totient_two,Nat.totient_prime pu,Nat.totient_prime yp,one_mul]
-  have cap:FermatSmoothSevenGrid.count 5475 343 267≤36222732:=by rw [calc_grid]; decide +kernel
+  have cap:=mixed_cap
   have frac:=FermatSmoothSevenGrid.fraction (W:=10^1648) h (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel) cap
   apply FermatPrimitiveSourceWindow.primitive (C:=35) h (indices h bad) (by decide) (by decide) _ frac
@@ -41,7 +49,7 @@ theorem partner {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)):
   have yp:=((h.repeats y).mp (by simp)).1
   have form:(2*y).totient=y-1:=by
     rw [Nat.totient_mul (Nat.coprime_two_left.mpr (by decide : Odd y)),Nat.totient_two,Nat.totient_prime yp,one_mul]
-  have cap:FermatSmoothSevenGrid.count 555 35 27≤43607:=by rw [calc_grid]; decide +kernel
+  have cap:=partner_cap
   have frac:=FermatSmoothSevenGrid.fraction (W:=10^167) h (by decide +kernel) (by decide +kernel)
     (by decide +kernel) (by decide +kernel) cap
   apply FermatPrimitiveSourceWindow.primitive (C:=22) h ((dvd_mul_left y 8039).trans (indices h bad)) (by decide) (by decide) _ frac

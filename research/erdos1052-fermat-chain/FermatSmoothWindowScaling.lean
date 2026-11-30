@@ -8,7 +8,7 @@ open Finset FermatK4MultiplierWindow FermatBinaryPartition FermatWindowRankByPre
 open FermatFixed8039Phase (y)
 
 private def weight (L j k:ℕ):ℕ:=(L-16*j-20*k+1)/2
-private theorem blocks (n:ℕ) (f g:ℕ→ℕ) (cell:∀j r:ℕ,r<4 → f (4*j+r)≤g j):
+theorem blocks (n:ℕ) (f g:ℕ→ℕ) (cell:∀j r:ℕ,r<4 → f (4*j+r)≤g j):
     (∑j∈range (4*n),f j)≤4*∑j∈range n,g j:=by
   induction n with
   | zero => simp

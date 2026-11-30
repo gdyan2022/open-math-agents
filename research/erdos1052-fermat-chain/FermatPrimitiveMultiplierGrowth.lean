@@ -60,11 +60,16 @@ private theorem ledger {B A C₀:ℕ} (cp₀:1≤C₀) (idx₀:2*B≤2^C₀)
 private theorem raise {W b u:ℕ} (h:W+1<b) (sp:0<u):W^u+1<b^u:=
   (Nat.succ_le_of_lt (Nat.pow_lt_pow_left (Nat.lt_succ_self W) sp.ne')).trans_lt (Nat.pow_lt_pow_left h sp.ne')
 
-theorem scaled_for {n m B t F L J K N C₀:ℕ} (h:Branch n y m) (tp:0<t) (part:B*t∣m)
+theorem scaled_by {n m B t F L J K N C₀:ℕ} (h:Branch n y m) (tp:0<t) (part:B*t∣m)
     (rough:∀p∈t.primeFactorsList,p.Prime ∧ 331≤p)
     (bp:0<B) (ok:FermatPrimitiveSourceWindow.eligible (B*t)) (cp₀:1≤C₀) (idx₀:2*B≤2^C₀)
     (room₀:L*N+C₀+1≤15999*((2*B).totient/1000))
-    (c₀:FermatSmoothParityCount.count L J K≤N)
+    (grid:ℕ→ℕ→ℕ→ℕ)
+    (grow:∀k:ℕ,grid (4^k*L) (4^k*J) (4^k*K)≤64^k*grid L J K)
+    (budget:∀ {W I G V H:ℕ},0<W → W+1<2^I → W+1<65537^G → W+1<y^V → grid I G V≤H →
+      ∃a den:ℕ,0<den ∧ den≤2^(I*H) ∧
+        (∏p∈FermatWindowRankByPrefix.smallPrimes n y W,FermatAdaptiveSeparation.unit p)=FermatAdaptiveSeparation.ratio a den)
+    (c₀:grid L J K≤N)
     (b₂:10^F+1<2^L) (bz:10^F+1<65537^J) (byy:10^F+1<y^K):
     ∃p∈ranked n y (B*t),10^(F*4^t.primeFactorsList.length)<p:=by
   obtain ⟨C,_,idx,room⟩:=ledger cp₀ idx₀ room₀ t.primeFactorsList rough
@@ -73,11 +78,11 @@ theorem scaled_for {n m B t F L J K N C₀:ℕ} (h:Branch n y m) (tp:0<t) (part:
   let s:=4^k
   let W:ℕ:=(10^F)^s
   have sp:0<s:=pow_pos (by decide) _
-  have cap:=(FermatSmoothWindowScaling.scale L J K k).trans (Nat.mul_le_mul_left (64^k) c₀)
+  have cap:=(grow k).trans (Nat.mul_le_mul_left (64^k) c₀)
   have bits:W+1<2^(s*L):=by simpa only [W,Nat.mul_comm s,pow_mul] using raise b₂ sp
   have zs:W+1<65537^(s*J):=by simpa only [W,Nat.mul_comm s,pow_mul] using raise bz sp
   have ys:W+1<y^(s*K):=by simpa only [W,Nat.mul_comm s,pow_mul] using raise byy sp
-  have frac:=FermatPrefixSourceDivisors.fraction h (by dsimp only [W]; positivity : 0<W) bits zs ys cap
+  have frac:=budget (by dsimp only [W]; positivity : 0<W) bits zs ys cap
   have form:(s*L)*(64^k*N)=(L*N)*256^k:=by
     change (4^k*L)*(64^k*N)=(L*N)*(4*64)^k
     rw [mul_pow]; ring
@@ -85,6 +90,17 @@ theorem scaled_for {n m B t F L J K N C₀:ℕ} (h:Branch n y m) (tp:0<t) (part:
   have r:=FermatPrimitiveSourceWindow.primitive_at h part (Nat.mul_pos bp tp) ok idx (Nat.le_of_succ_le room) frac
   rw [pow_mul]
   exact r
+
+theorem scaled_for {n m B t F L J K N C₀:ℕ} (h:Branch n y m) (tp:0<t) (part:B*t∣m)
+    (rough:∀p∈t.primeFactorsList,p.Prime ∧ 331≤p)
+    (bp:0<B) (ok:FermatPrimitiveSourceWindow.eligible (B*t)) (cp₀:1≤C₀) (idx₀:2*B≤2^C₀)
+    (room₀:L*N+C₀+1≤15999*((2*B).totient/1000))
+    (c₀:FermatSmoothParityCount.count L J K≤N)
+    (b₂:10^F+1<2^L) (bz:10^F+1<65537^J) (byy:10^F+1<y^K):
+    ∃p∈ranked n y (B*t),10^(F*4^t.primeFactorsList.length)<p:=
+  scaled_by h tp part rough bp ok cp₀ idx₀ room₀ FermatSmoothParityCount.count
+    (FermatSmoothWindowScaling.scale L J K) (fun w z v a c=>FermatPrefixSourceDivisors.fraction h w z v a c)
+    c₀ b₂ bz byy
 
 theorem scaled_at {n m B t F L J K N C₀:ℕ} (h:Branch n y m) (tp:0<t) (part:B*t∣m)
     (rough:∀p∈t.primeFactorsList,p.Prime ∧ 331≤p)
@@ -143,6 +159,7 @@ theorem full {n u m:ℕ} (h:Branch n u m) (bad:¬Squarefree (seed n)):
   have result:=divisor h bad shape (dvd_refl t)
   rwa [←shape,show t.primeFactorsList.length=m.primeFactorsList.length-2 by omega] at result
 end FermatPrimitiveMultiplierGrowth
+#print axioms FermatPrimitiveMultiplierGrowth.scaled_by
 #print axioms FermatPrimitiveMultiplierGrowth.scaled_for
 #print axioms FermatPrimitiveMultiplierGrowth.scaled_at
 #print axioms FermatPrimitiveMultiplierGrowth.scaled
