@@ -10,10 +10,11 @@ open FermatAdaptiveSeparation (unit ratio)
 open FermatResidualActual (weight)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1_H1_R1.Window1052 (unitComponentBalance)
 
-theorem estimate {n y m J N d bound R : ℕ} (h : Branch n y m) (F : Finset ℕ)
+theorem prepare {n y m J N d R : ℕ} (h : Branch n y m) (F : Finset ℕ)
     (sub : F⊆ordinary n {65537,y}) (few : (ordinary n {65537,y}).card≤J)
-    (count : J+3≤R+F.card) (dp : 0<d) (num : (∏p∈F,unit p)=ratio N d)
-    (cap : 2*R*d≤2^bound) : n.factorization 2≤bound*2^(R-1) := by
+    (count : J+3≤R+F.card) (num : (∏p∈F,unit p)=ratio N d) :
+    let U:=n.primeFactors\F
+    2∈U ∧ U.card≤R ∧ (∀p∈U,0<weight n p) ∧ ratio N d*(∏p∈U,unit (weight n p))=2 := by
   let P:=ordinary n {65537,y}
   let U:=n.primeFactors\F
   have all : F⊆n.primeFactors := fun _ mp=>mem_of_mem_erase (mem_filter.mp (sub mp)).1
@@ -46,6 +47,13 @@ theorem estimate {n y m J N d bound R : ℕ} (h : Branch n y m) (F : Finset ℕ)
   have mult:=prod_sdiff (f:=fun p=>unit (weight n p)) all
   rw [pr,balance,mul_comm] at mult
   have pos (p : ℕ) (mp : p∈U) : 0<weight n p:=pow_pos (Nat.prime_of_mem_primeFactors (mem_sdiff.mp mp).1).pos _
+  exact ⟨two,tot,pos,mult⟩
+
+theorem estimate {n y m J N d bound R : ℕ} (h : Branch n y m) (F : Finset ℕ)
+    (sub : F⊆ordinary n {65537,y}) (few : (ordinary n {65537,y}).card≤J)
+    (count : J+3≤R+F.card) (dp : 0<d) (num : (∏p∈F,unit p)=ratio N d)
+    (cap : 2*R*d≤2^bound) : n.factorization 2≤bound*2^(R-1) := by
+  obtain ⟨two,tot,pos,mult⟩:=prepare h F sub few count num
   have b:=UnitaryResidualComponents.component_bound dp (le_refl d) tot pos mult 2 two
   have max := b.trans (Nat.pow_le_pow_left cap (2^(R-1)))
   change 2^n.factorization 2≤(2^bound)^(2^(R-1)) at max
@@ -53,4 +61,5 @@ theorem estimate {n y m J N d bound R : ℕ} (h : Branch n y m) (F : Finset ℕ)
   exact (Nat.pow_le_pow_iff_right (by decide : 1<2)).mp max
 
 end FermatPrefixComponent
+#print axioms FermatPrefixComponent.prepare
 #print axioms FermatPrefixComponent.estimate
