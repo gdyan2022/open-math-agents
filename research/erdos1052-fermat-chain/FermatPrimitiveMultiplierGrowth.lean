@@ -60,9 +60,9 @@ private theorem ledger {B A C₀:ℕ} (cp₀:1≤C₀) (idx₀:2*B≤2^C₀)
 private theorem raise {W b u:ℕ} (h:W+1<b) (sp:0<u):W^u+1<b^u:=
   (Nat.succ_le_of_lt (Nat.pow_lt_pow_left (Nat.lt_succ_self W) sp.ne')).trans_lt (Nat.pow_lt_pow_left h sp.ne')
 
-theorem scaled {n m B t F L J K N C₀:ℕ} (h:Branch n y m) (tp:0<t) (part:B*t∣m)
+theorem scaled_at {n m B t F L J K N C₀:ℕ} (h:Branch n y m) (tp:0<t) (part:B*t∣m)
     (rough:∀p∈t.primeFactorsList,p.Prime ∧ 331≤p)
-    (big:y<2*B) (cp₀:1≤C₀) (idx₀:2*B≤2^C₀)
+    (big:y<2*(B*t)) (cp₀:1≤C₀) (idx₀:2*B≤2^C₀)
     (room₀:L*N+C₀+1≤15999*((2*B).totient/1000))
     (c₀:FermatSmoothParityCount.count L J K≤N)
     (b₂:10^F+1<2^L) (bz:10^F+1<65537^J) (byy:10^F+1<y^K):
@@ -82,10 +82,19 @@ theorem scaled {n m B t F L J K N C₀:ℕ} (h:Branch n y m) (tp:0<t) (part:B*t�
     change (4^k*L)*(64^k*N)=(L*N)*(4*64)^k
     rw [mul_pow]; ring
   rw [form] at frac
-  have bound:y<2*(B*t):=big.trans_le (Nat.mul_le_mul_left 2 (Nat.le_mul_of_pos_right B tp))
-  have r:=FermatPrimitiveSourceWindow.primitive h part bound idx (Nat.le_of_succ_le room) frac
+  have r:=FermatPrimitiveSourceWindow.primitive h part big idx (Nat.le_of_succ_le room) frac
   rw [pow_mul]
   exact r
+
+theorem scaled {n m B t F L J K N C₀:ℕ} (h:Branch n y m) (tp:0<t) (part:B*t∣m)
+    (rough:∀p∈t.primeFactorsList,p.Prime ∧ 331≤p)
+    (big:y<2*B) (cp₀:1≤C₀) (idx₀:2*B≤2^C₀)
+    (room₀:L*N+C₀+1≤15999*((2*B).totient/1000))
+    (c₀:FermatSmoothParityCount.count L J K≤N)
+    (b₂:10^F+1<2^L) (bz:10^F+1<65537^J) (byy:10^F+1<y^K):
+    ∃p∈ranked n y (B*t),10^(F*4^t.primeFactorsList.length)<p:=
+  scaled_at h tp part rough (big.trans_le (Nat.mul_le_mul_left 2 (Nat.le_mul_of_pos_right B tp)))
+    cp₀ idx₀ room₀ c₀ b₂ bz byy
 
 set_option maxRecDepth 16000 in
 set_option exponentiation.threshold 6000 in
@@ -124,6 +133,7 @@ theorem full {n u m:ℕ} (h:Branch n u m) (bad:¬Squarefree (seed n)):
   have result:=divisor h bad shape (dvd_refl t)
   rwa [←shape,show t.primeFactorsList.length=m.primeFactorsList.length-2 by omega] at result
 end FermatPrimitiveMultiplierGrowth
+#print axioms FermatPrimitiveMultiplierGrowth.scaled_at
 #print axioms FermatPrimitiveMultiplierGrowth.scaled
 #print axioms FermatPrimitiveMultiplierGrowth.at_multiple
 #print axioms FermatPrimitiveMultiplierGrowth.divisor
