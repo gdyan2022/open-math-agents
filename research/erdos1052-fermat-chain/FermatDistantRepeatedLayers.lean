@@ -24,10 +24,11 @@ private theorem large {b d D:ℕ} (dh:0<d) (top:2^(D+2)≤b):2^D<block b d:=by
   change b-1<value b (2*d) at lb
   omega
 
-theorem row {n m x M W D L J:ℕ} (h:Branch n y m) (rep:x∈({65537,y}:Finset ℕ)) (g:Good n x M)
-    (base:2^L≤x) (mult:2^J∣n.factorization x) (room:D+2≤L*2^J)
+theorem selected {n m x M W D L J:ℕ} {S:Finset ℕ} (h:Branch n y m) (rep:x∈({65537,y}:Finset ℕ)) (g:Good n x M)
+    (base:2^L≤x) (mult:2^J∣n.factorization x) (sub:S⊆(oddPart (n.factorization x)).divisors)
+    (wide:∀d∈S,∀b:ℕ,2^(L*2^J)≤b → 2^D<block b d)
     (frac:∃N den:ℕ,0<den ∧ den≤2^D ∧ (∏p∈smallPrimes n y W,unit p)=ratio N den):
-    (oddPart (n.factorization x)).divisors.card≤((half n x).primeFactors.filter (fun p=>W<p)).card:=by
+    S.card≤((half n x).primeFactors.filter (fun p=>W<p)).card:=by
   classical
   let e:=n.factorization x
   let k:=e.factorization 2
@@ -40,9 +41,8 @@ theorem row {n m x M W D L J:ℕ} (h:Branch n y m) (rep:x∈({65537,y}:Finset �
   have xn:=Nat.mem_primeFactors.mpr ⟨xp,(dvd_pow_self x (by decide : 2≠0)).trans sq,h.perfect.2.ne'⟩
   have high:J≤k:=(Nat.prime_two.pow_dvd_iff_le_factorization (by omega : e≠0)).mp mult
   have vv:2^J≤v:=Nat.pow_le_pow_right (by decide) high
-  have top:2^(D+2)≤b:=by
-    calc 2^(D+2)≤2^(L*2^J):=Nat.pow_le_pow_right (by decide) room
-         _=(2^L)^(2^J):=pow_mul _ _ _
+  have top:2^(L*2^J)≤b:=by
+    calc 2^(L*2^J)=(2^L)^(2^J):=pow_mul _ _ _
          _≤x^(2^J):=Nat.pow_le_pow_left base _
          _≤b:=Nat.pow_le_pow_right xp.pos vv
   have ot:Odd (oddPart e):=Nat.not_even_iff_odd.mp (fun ev=>Nat.not_dvd_ordCompl Nat.prime_two (by omega : e≠0) ev.two_dvd)
@@ -59,10 +59,11 @@ theorem row {n m x M W D L J:ℕ} (h:Branch n y m) (rep:x∈({65537,y}:Finset �
     have full:=g.2.2.1
     rwa [Nat.prod_primeFactors_of_squarefree g.2.1] at full
   let P:=(half n x).primeFactors.filter (fun p=>W<p)
-  have find (d:ℕ) (dm:d∈I):∃p∈P,p∣C d:=by
+  have find (d:ℕ) (sm:d∈S):∃p∈P,p∣C d:=by
+    have dm:d∈I:=sub sm
     have dv:C d∣half n x:=balance ▸ dvd_prod_of_mem C dm
     have subset: (C d).primeFactors⊆(half n x).primeFactors:=Nat.primeFactors_mono dv g.2.1.ne_zero
-    have gt:2^D<C d:=large (Nat.pos_of_mem_divisors dm) top
+    have gt:2^D<C d:=wide d sm b top
     by_contra! miss
     have inc:(C d).primeFactors⊆smallPrimes n y W:=by
       intro p pm
@@ -78,19 +79,27 @@ theorem row {n m x M W D L J:ℕ} (h:Branch n y m) (rep:x∈({65537,y}:Finset �
       (fun p pm=>by change p∣FermatOddSources.shift n x; rw [source]; exact dvd_mul_of_dvd_right ((Nat.dvd_of_mem_primeFactors pm).trans dv) 2) positive eq
     rw [Nat.prod_primeFactors_of_squarefree (g.2.1.squarefree_of_dvd dv)] at div
     exact gt.not_ge ((Nat.le_of_dvd positive div).trans cut)
-  let pick (d:ℕ):ℕ:=if dm:d∈I then (find d dm).choose else 0
-  have spec {d:ℕ} (dm:d∈I):pick d∈P ∧ pick d∣C d:=by
+  let pick (d:ℕ):ℕ:=if dm:d∈S then (find d dm).choose else 0
+  have spec {d:ℕ} (dm:d∈S):pick d∈P ∧ pick d∣C d:=by
     simp only [pick,dif_pos dm]
     exact (find d dm).choose_spec
   apply card_le_card_of_injOn pick (fun _ sm=>(spec sm).1)
   intro a am b bm eq
   by_contra ne
-  have sub:({a,b}:Finset ℕ)⊆I:=insert_subset am (singleton_subset_iff.mpr bm)
-  have dv:=prod_dvd_prod_of_subset _ _ C sub
+  have pair:({a,b}:Finset ℕ)⊆I:=insert_subset (sub am) (singleton_subset_iff.mpr (sub bm))
+  have dv:=prod_dvd_prod_of_subset _ _ C pair
   rw [prod_pair ne,balance] at dv
   have both:=Nat.mul_dvd_mul (spec am).2 (eq ▸ (spec bm).2)
   exact (Nat.squarefree_iff_prime_squarefree.mp g.2.1) (pick a)
     (Nat.prime_of_mem_primeFactors (mem_filter.mp (spec am).1).1) (both.trans dv)
+
+theorem row {n m x M W D L J:ℕ} (h:Branch n y m) (rep:x∈({65537,y}:Finset ℕ)) (g:Good n x M)
+    (base:2^L≤x) (mult:2^J∣n.factorization x) (room:D+2≤L*2^J)
+    (frac:∃N den:ℕ,0<den ∧ den≤2^D ∧ (∏p∈smallPrimes n y W,unit p)=ratio N den):
+    (oddPart (n.factorization x)).divisors.card≤((half n x).primeFactors.filter (fun p=>W<p)).card:=by
+  apply selected h rep g base mult (Subset.rfl) _ frac
+  intro d dm b top
+  exact large (Nat.pos_of_mem_divisors dm) ((Nat.pow_le_pow_right (by decide : 0<(2:ℕ)) room).trans top)
 
 set_option maxRecDepth 12000 in
 theorem fixed {n m:ℕ} (h:Branch n y m):
@@ -111,6 +120,7 @@ theorem partner {n m:ℕ} (h:Branch n y m):
     (FermatFixed8039Higher.partner_phase h) (by decide) frac
 
 end FermatDistantRepeatedLayers
+#print axioms FermatDistantRepeatedLayers.selected
 #print axioms FermatDistantRepeatedLayers.row
 #print axioms FermatDistantRepeatedLayers.fixed
 #print axioms FermatDistantRepeatedLayers.partner
