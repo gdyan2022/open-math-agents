@@ -1,0 +1,105 @@
+import BinaryRank56Sets10
+import FermatRank58Sets00
+import FermatRank58Sets01
+import FermatRank60Sets14
+import FermatRank60Sets15
+import FermatRank70Data0120
+import FermatRank70Data0121
+import FermatRank70Data0122
+import FermatRank70Data0123
+import FermatRank70Data0124
+import FermatRank70Links0023
+
+/-! Finite data for the 70 ordinary prime bound at period 8039. -/
+namespace FermatRank70Midwindow
+open FermatK4MultiplierWindow FermatBinaryPartition FermatNextOrdinaryState
+open EarlierPairArithmetic.FermatActualExterior
+open FermatFixed8039Phase (y)
+open FermatRankNodeCertificate (Row)
+open FermatRankBatchCertificate (Key)
+open FermatRank70PartTables (table valid)
+set_option maxRecDepth 18000
+set_option maxHeartbeats 9000000
+private theorem state17280 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) : ∀r∈rows17280,State n r.xs r.last → False:=by
+  apply FermatRank70Node.sound valid h bad few _ _ check17280
+  intro k hk
+  simp only [prior17280,List.mem_cons,List.not_mem_nil,or_false] at hk
+  rcases hk with rfl|rfl|rfl
+  · exact e17097 h bad few
+  · exact e17278 h bad few
+  · exact e17279 h bad few
+theorem e17367 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,828652498124287,2325376196328721] 3000000000000000):False:=state17280 h bad few _ (List.get_mem rows17280 ⟨87,by decide⟩) st
+def row671:List ℕ:=[131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,828652498124287,2325376196328721]
+theorem same671:row671.toFinset=FermatRank58Midwindow.lab56:=by decide +kernel
+theorem close671 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n row671 3000000000000000):False:=e17367 h bad few st
+theorem e17411 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [4503668346847231,131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,828652498124287] 4503668346847231):False:=state17280 h bad few _ (List.get_mem rows17280 ⟨131,by decide⟩) st
+theorem e17417 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [5338919226834943,4503805788946447,131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,828652498124287] 5338919226834943):False:=state17280 h bad few _ (List.get_mem rows17280 ⟨137,by decide⟩) st
+theorem e17423 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [9007474134745087,4503805788946447,131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,828652498124287] 9007474134745087):False:=state17280 h bad few _ (List.get_mem rows17280 ⟨143,by decide⟩) st
+private theorem state17424 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) : ∀r∈rows17424,State n r.xs r.last → False:=by
+  apply FermatRank70Node.sound valid h bad few _ _ check17424
+  intro k hk
+  simp only [prior17424,List.mem_cons,List.not_mem_nil,or_false] at hk
+  rcases hk with rfl|rfl|rfl
+  · exact e17411 h bad few
+  · exact e17417 h bad few
+  · exact e17423 h bad few
+theorem e17431 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,828652498124287] 3000000000000000):False:=state17424 h bad few _ (List.get_mem rows17424 ⟨7,by decide⟩) st
+def row672:List ℕ:=[131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,828652498124287]
+theorem same672:row672.toFinset=FermatRank56Midwindow.set400:=by decide +kernel
+theorem close672 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n row672 3000000000000000):False:=e17431 h bad few st
+theorem e17460 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [19516279137247231,18014948269490173,9007474134745087,5338919226834943,4503805788946447,4503668346847231,131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,1219767446077951,1899534375366751] 19516279137247231):False:=state17424 h bad few _ (List.get_mem rows17424 ⟨36,by decide⟩) st
+theorem e17538 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [26517335108561911,18014948269490173,9007474134745087,5338919226834943,4503805788946447,4503668346847231,131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,1219767446077951,1899534375366751] 26517335108561911):False:=state17424 h bad few _ (List.get_mem rows17424 ⟨114,by decide⟩) st
+theorem e17565 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [26517343723323391,18014948269490173,9007474134745087,5338919226834943,4503805788946447,4503668346847231,131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,1219767446077951,1899534375366751] 26517343723323391):False:=state17424 h bad few _ (List.get_mem rows17424 ⟨141,by decide⟩) st
+theorem e17567 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [53033873918916607,36029827816357873,18014948269490173,9007474134745087,5338919226834943,4503805788946447,4503668346847231,131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,1219767446077951,1899534375366751] 53033873918916607):False:=state17424 h bad few _ (List.get_mem rows17424 ⟨143,by decide⟩) st
+private theorem state17568 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) : ∀r∈rows17568,State n r.xs r.last → False:=by
+  apply FermatRank70Node.sound valid h bad few _ _ check17568
+  intro k hk
+  simp only [prior17568,List.mem_cons,List.not_mem_nil,or_false] at hk
+  rcases hk with rfl|rfl|rfl|rfl
+  · exact e17460 h bad few
+  · exact e17538 h bad few
+  · exact e17565 h bad few
+  · exact e17567 h bad few
+theorem e17711 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [4503805788946447,4503668346847231,131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,1219767446077951,1899534375366751] 4503805788946447):False:=state17568 h bad few _ (List.get_mem rows17568 ⟨143,by decide⟩) st
+private theorem state17712 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) : ∀r∈rows17712,State n r.xs r.last → False:=by
+  apply FermatRank70Node.sound valid h bad few _ _ check17712
+  intro k hk
+  simp only [prior17712,List.mem_cons,List.not_mem_nil,or_false] at hk
+  subst k
+  exact e17711 h bad few
+theorem e17772 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,1219767446077951,1899534375366751] 3000000000000000):False:=state17712 h bad few _ (List.get_mem rows17712 ⟨60,by decide⟩) st
+def row675:List ℕ:=[131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,1219767446077951,1899534375366751]
+theorem same675:row675.toFinset=FermatRank60Midwindow.lab1199:=by decide +kernel
+theorem close675 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n row675 3000000000000000):False:=e17772 h bad few st
+theorem e17813 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,1219767446077951,2325376196328721] 3000000000000000):False:=state17712 h bad few _ (List.get_mem rows17712 ⟨101,by decide⟩) st
+def row677:List ℕ:=[131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,1219767446077951,2325376196328721]
+theorem same677:row677.toFinset=FermatRank60Midwindow.lab1235:=by decide +kernel
+theorem close677 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n row677 3000000000000000):False:=e17813 h bad few st
+theorem e17845 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,1219767446077951] 3000000000000000):False:=state17712 h bad few _ (List.get_mem rows17712 ⟨133,by decide⟩) st
+def row678:List ℕ:=[131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,1219767446077951]
+theorem same678:row678.toFinset=FermatRank58Midwindow.lab35:=by decide +kernel
+theorem close678 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n row678 3000000000000000):False:=e17845 h bad few st
+theorem e17853 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [4503668346847231,131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,1899534375366751] 4503668346847231):False:=state17712 h bad few _ (List.get_mem rows17712 ⟨141,by decide⟩) st
+theorem e17855 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [5338919226834943,4503805788946447,131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,1899534375366751] 5338919226834943):False:=state17712 h bad few _ (List.get_mem rows17712 ⟨143,by decide⟩) st
+private theorem state17856 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) : ∀r∈rows17856,State n r.xs r.last → False:=by
+  apply FermatRank70Node.sound valid h bad few _ _ check17856
+  intro k hk
+  simp only [prior17856,List.mem_cons,List.not_mem_nil,or_false] at hk
+  rcases hk with rfl|rfl
+  · exact e17853 h bad few
+  · exact e17855 h bad few
+theorem e17861 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,1899534375366751] 3000000000000000):False:=state17856 h bad few _ (List.get_mem rows17856 ⟨5,by decide⟩) st
+def row680:List ℕ:=[131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,1899534375366751]
+theorem same680:row680.toFinset=FermatRank60Midwindow.lab1196:=by decide +kernel
+theorem close680 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n row680 3000000000000000):False:=e17861 h bad few st
+theorem e17868 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,2325376196328721] 3000000000000000):False:=state17856 h bad few _ (List.get_mem rows17856 ⟨12,by decide⟩) st
+def row682:List ℕ:=[131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,70369817919487,2325376196328721]
+theorem same682:row682.toFinset=FermatRank60Midwindow.lab1232:=by decide +kernel
+theorem close682 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n row682 3000000000000000):False:=e17868 h bad few st
+theorem e17907 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [4503668346847231,131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,103581759832063,166840907614207,1899534375366751] 4503668346847231):False:=state17856 h bad few _ (List.get_mem rows17856 ⟨51,by decide⟩) st
+theorem e17929 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [4503805788946447,131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,103581759832063,166840907614207,1899534375366751] 4503805788946447):False:=state17856 h bad few _ (List.get_mem rows17856 ⟨73,by decide⟩) st
+theorem e17960 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [5338909043654623,131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,103581759832063,166840907614207,1899534375366751] 5338909043654623):False:=state17856 h bad few _ (List.get_mem rows17856 ⟨104,by decide⟩) st
+theorem e17993 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [18014948269490173,9007474134745087,131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,103581759832063,166840907614207,1899534375366751] 18014948269490173):False:=state17856 h bad few _ (List.get_mem rows17856 ⟨137,by decide⟩) st
+theorem e17999 {n m:ℕ} (h:Branch n y m) (bad:¬Squarefree (seed n)) (few:(ordinary n {65537,y}).card≤68) (st:State n [19516279137247231,9007474134745087,131071,155383,262147,524287,3086977,12347911,67108351,197566591,536866807,1073758207,7482723967,25288523647,34360786951,25895446249471,103581759832063,166840907614207,1899534375366751] 19516279137247231):False:=state17856 h bad few _ (List.get_mem rows17856 ⟨143,by decide⟩) st
+end FermatRank70Midwindow
+#print axioms FermatRank70Midwindow.e17999

@@ -1,0 +1,21 @@
+# The 70-prime test in the period-8039 branch
+
+The low-index unitary-perfect branch has two repeated odd primes. If the binary component is not squarefree, the established period classification identifies the second prime as 1543489, with first prime 65537. The Lean theorem proves at least 70 ordinary odd prime divisors. The prime 2 and the two repeated odd primes bring the number of distinct prime divisors to at least 73.
+
+The proof excludes at most 68 ordinary factors. It retains three counts of distant weights: at least 29 above 10^18, 24 above 10^30, and 20 above 10^60. These counts include the three exceptional prime-power components. At a prefix, only ordinary primes already selected beyond a particular cutoff decrease its count. Nestedness strengthens each lower count by all higher-cutoff counts.
+
+Write P for the known prefix abundance, R for an upper bound on the remaining component count and u for an upper bound being tested for the next component. If all remaining weights exceed u, put b₀=1/(u+1) and bᵢ=1/(max(u,Wᵢ)+1) for the three successive cutoffs. If kᵢ is the corresponding retained count, the inverse mass is at most Rb₀−∑kᵢ(bᵢ₋₁−bᵢ). A value strictly less than 1−P/2 contradicts unitary perfection. FermatNestedReserveGap.first proves the general inequality and FermatNestedOrdinaryCut.next turns it into a finite list of ordinary successors. FermatIntegerWindowGap.gap_correct and FermatIntegerErasedTrace.correct perform each rational comparison by integer cross multiplication.
+
+The independent certificate contains 361 initial configurations, 304434 nodes, 249574 successor ranges and 54860 terminal contradictions. Its SHA-256 is `4de6f4540cc01910fdaa3f89ee79f5995c803dd9201971a457c1a8fd127d3ee7`. The largest independent upper bound is 569399878604069257553948550701279862, below 2^128. The largest independently selected prime is 90004317675977250182228979449851903. The original three cutoffs enter the lower-bound estimates, while the modular primality requirements only use candidate primes below 2^128.
+
+The complete formal middle cover has 9257 nodes and 1424 exact prefixes. It includes all 361 independent configurations. The 1063 additional configurations use 5562 further nodes. Across all prefixes, there are 309996 continuation nodes, with 255115 successor ranges, 178086 cutoffs within a range and 54881 terminal comparisons. All 54881 terminals and all 178086 within-range tests satisfy the product bound after deleting one component.
+
+Across the successor lists, 5252263 uses of ordinary factors involve only 2428 distinct products. Testing one encompassing interval for each product retains 1224 candidates in total. Kernel-checked lookup subtrees permit the same finite family to be used in different prefixes. The numeric parts of the exact-prefix certificate are independent of the preceding logical proofs. A later proof imports the arithmetic results and the contradictions for preceding states.
+
+The main manifest is `fermat-rank70-main-jobs.txt`, SHA-256 `3abfd7b9a3bb1be6ef17600874c0dadc59cd2bc7621950679a43b163e2c7d8a1`. It has 2153 arithmetic modules, 431 extension-proof groups, 290 middle-proof groups, seven new finite-set modules and the count theorem. The final arbitrary-partner theorem uses the short separate calculation for nonminimal multipliers. The actual coverage certificate for the full tree uses only hypotheses valid throughout the nonsquarefree branch.
+
+## Kernel verification
+
+All 2,882 main modules and the complete set of 2,943 additional source files passed the Lean kernel. Their final axiom lists are contained in `propext`, `Classical.choice`, and `Quot.sound`. The audited logs contain no warnings. `FermatRank70Distinct.bounds` gives both counts for an arbitrary partner satisfying the stated branch assumptions.
+
+The sum of recorded main-module elapsed times is 87,369.8 seconds. The largest available individual memory record is 14,477,410,304 bytes for `FermatRank70Data1534`. A stored three-slot controller observation recorded a combined peak of 41,237,561,344 bytes under the 400,000,000,000-byte budget. The ordered additional-source manifest has SHA-256 `86454eaad03070dbc3d5b3fa1385cf98b935bb280ece8d024c920de4c276fe7f`.
